@@ -1,0 +1,8 @@
+<Bindings>
+  <Binding name="CLOTHFLIP_BUYNEXT" header="CLOTHFLIP" category="ADDONS">
+    ClothFlip_BuyNext()
+  </Binding>
+  <Binding name="CLOTHFLIP_SCAN" category="ADDONS">
+    ClothFlip_Scan()
+  </Binding>
+</Bindings>
