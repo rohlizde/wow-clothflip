@@ -27,6 +27,13 @@ function ns.Money(copper)
   return (g > 0 and g .. "g " or "") .. ((g > 0 or s > 0) and s .. "s " or "") .. c .. "c"
 end
 
+-- /cf debug: every step of a search and every auction house answer, in the chat.
+function ns.Trace(message)
+  if ClothFlipDB and ClothFlipDB.debug then
+    DEFAULT_CHAT_FRAME:AddMessage("|cff999999ClothFlip trace:|r " .. message)
+  end
+end
+
 function ns.SetStatus(text)
   ns.status = text
   if ns.Refresh then ns.Refresh() end
@@ -73,8 +80,13 @@ function ns.SetTarget(text)
 end
 
 function ns.Ready()
-  if not ClothFlipDB.item then return ns.SetStatus("Set the item first (shift-click it into the Item box).") end
-  if not ClothFlipDB.target then return ns.SetStatus("Set your price per piece first.") end
+  local missing = not ClothFlipDB.item and "Set the item first: click in the Item box, shift-click the item, Enter."
+    or not ClothFlipDB.target and "Set your price first: type it in the price box (e.g. 2s) and press Enter."
+  if missing then
+    ns.Print(missing)
+    ns.SetStatus(missing)
+    return false
+  end
   return true
 end
 
@@ -90,13 +102,19 @@ end
 -- Button 1 / its key: start watching the item (search, then refresh every few seconds), or stop.
 function ClothFlip_Scan()
   if not ns.ahOpen then return ns.Print("open the auction house first.") end
-  guarded("Search", function() ns.Modern.Toggle() end)
+  guarded("Search", function()
+    if ns.ApplyBoxes then ns.ApplyBoxes() end
+    ns.Modern.Toggle()
+  end)
 end
 
 -- Button 2 / its key: buy the cheapest offer under the price, then refresh.
 function ClothFlip_BuyNext()
   if not ns.ahOpen then return ns.Print("open the auction house first.") end
-  guarded("Buy", function() ns.Modern.Buy() end)
+  guarded("Buy", function()
+    if ns.ApplyBoxes then ns.ApplyBoxes() end
+    ns.Modern.Buy()
+  end)
 end
 
 local function cmd(input)
@@ -111,6 +129,14 @@ local function cmd(input)
     if not copper then return ns.Print("usage: /cf budget 10g") end
     ClothFlipDB.budget = copper
     ns.Print("session budget " .. ns.Money(copper) .. ", spent so far " .. ns.Money(ns.spent) .. ".")
+  elseif word == "debug" then
+    ClothFlipDB.debug = not ClothFlipDB.debug
+    ns.Print("trace " .. (ClothFlipDB.debug and "on: each step shows in the chat." or "off."))
+    if ClothFlipDB.debug and C_AuctionHouse then
+      ns.Trace(("item=%s price=%s searchQuery=%s throttleReady=%s"):format(tostring(ClothFlipDB.item),
+        tostring(ClothFlipDB.target), tostring(C_AuctionHouse.SendSearchQuery ~= nil),
+        tostring(C_AuctionHouse.IsThrottledMessageSystemReady and C_AuctionHouse.IsThrottledMessageSystemReady())))
+    end
   elseif word == "reset" then
     ns.spent = 0
     ns.Print("spending this session reset to 0.")

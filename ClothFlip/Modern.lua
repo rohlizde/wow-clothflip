@@ -45,20 +45,37 @@ local function later()
   end
 end
 
+local busyTries, silent, sent = 0, false, 0
+
 function send()
-  if not watching or not ClothFlipDB.item then return end
-  if quote or next(buying) then return later() end -- never search over a purchase in flight
-  if not ready() then
-    waiting = true
-    return
+  if not watching or not ClothFlipDB.item then return ns.Trace("send: not watching or no item") end
+  if quote or next(buying) then
+    ns.Trace("send: a purchase is in flight; later")
+    return later()
   end
-  waiting = false
-  local when = GetTime()
-  asked = when
+  if not ready() and busyTries < 3 then
+    -- Not every client says when it is free again, so look again shortly, and after a few tries send anyway.
+    busyTries = busyTries + 1
+    waiting = true
+    ns.Trace("send: auction house busy (try " .. busyTries .. ")")
+    if busyTries == 2 then ns.SetStatus("Waiting for the auction house…") end
+    return later()
+  end
+  busyTries, waiting = 0, false
+  sent = sent + 1
+  local mine = sent
+  asked = mine
+  ns.Trace("send: searching item " .. ClothFlipDB.item)
   C_AuctionHouse.SendSearchQuery(C_AuctionHouse.MakeItemKey(ClothFlipDB.item), {}, true)
   C_Timer.After(5, function()
-    if asked == when then -- no answer; try again
+    if asked == mine and watching then -- no answer; say so once, and try again
       asked = nil
+      if not silent then
+        silent = true
+        ns.Print("|cffff6060the auction house did not answer the search for " .. ns.ItemName() .. ".|r "
+          .. "Still trying. Type /cf debug and press Search again, then send me the chat.")
+        ns.SetStatus("No answer from the auction house; still trying.")
+      end
       later()
     end
   end)
@@ -104,9 +121,11 @@ function Modern.Toggle()
   if not ns.Ready() then return end
   if watching then
     watching = false
+    ns.Print("stopped watching.")
     return ns.SetStatus("Stopped. Press Search to watch again.")
   end
-  watching = true
+  watching, silent, busyTries = true, false, 0
+  ns.Print(("watching %s at or under %s a piece."):format(ns.ItemName(), ns.Money(ClothFlipDB.target)))
   ns.SetStatus("Searching for " .. ns.ItemName() .. "…")
   send()
 end
@@ -218,6 +237,8 @@ if C_AuctionHouse and C_AuctionHouse.SendSearchQuery then
 end
 events:SetScript("OnEvent", function(_, event, a, b)
   local item = ClothFlipDB and ClothFlipDB.item
+  ns.Trace(("event %s %s %s"):format(event, type(a) == "table" and ("itemID=" .. tostring(a.itemID)) or tostring(a),
+    tostring(b)))
   if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then
     if a == item then answered("commodity", commodityRows(a)) end
   elseif event == "ITEM_SEARCH_RESULTS_UPDATED" then

@@ -120,6 +120,17 @@ function ns.Refresh()
   panel.status:SetText(ns.status)
 end
 
+-- Search and Buy take what is in the boxes, Enter pressed or not.
+function ns.ApplyBoxes()
+  if not panel then return end
+  local item = panel.item:GetText()
+  if item ~= "" and item ~= (ns.ItemName() or "") then ns.SetItem(item) end
+  local price = panel.price:GetText()
+  if price ~= "" and ns.ParseMoney(price) ~= ClothFlipDB.target then ns.SetTarget(price) end
+  panel.item:ClearFocus()
+  panel.price:ClearFocus()
+end
+
 function ns.Show()
   if not panel then build() end
   panel:ClearAllPoints()
