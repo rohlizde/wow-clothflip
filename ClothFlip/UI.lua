@@ -82,11 +82,10 @@ function ns.Refresh()
   local deal = ns.deals[1]
   if deal then
     panel.next:SetText(("Next: %d for %s (%s each)"):format(deal.count, ns.Money(deal.buyout), ns.Money(deal.unit)))
-    panel.buy:Enable()
   else
     panel.next:SetText("")
-    panel.buy:Disable()
   end
+  panel.buy:Enable() -- a press with nothing to buy looks again, or says why
   panel.status:SetText(ns.status)
 end
 
