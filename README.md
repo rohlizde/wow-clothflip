@@ -31,7 +31,7 @@ at the character screen.
 What the panel says:
 - "The auction house is busy. Press Buy again." — it takes one request at a time, and the game allows a
   purchase only during your press, so it cannot wait in a queue.
-- "bought …" is printed only after the game's own "You won an auction" line, so it always matches your
+- "bought …" is printed only when the game confirms the purchase (as Mastercraft counts it), so it matches your
   mailbox. "not bought: …" (red) means nothing was spent; it looks again at once.
 - Something does nothing? Type `/cf debug`: every step and every answer from the auction house is printed in
   the chat. `/cf debug` again turns it off.

@@ -203,13 +203,13 @@ function confirm()
   ns.buyLabel = "Buying…"
   ns.SetStatus(("Buying %d for %s…"):format(quote.quantity, ns.Money(quote.total)))
   C_AuctionHouse.ConfirmCommoditiesPurchase(quote.itemId, quote.quantity)
-  -- A purchase counts only when the game says "You won an auction" (WoW Forever sends no other success signal).
+  -- A purchase counts only when the game says it went through (a purchase event, or "You won an auction").
   C_Timer.After(ANSWER_WAIT, function()
     if confirms ~= mine or not (quote and quote.confirming) then return end
     if quote.retry then return quote.retry() end -- the re-buy at the new price was not taken: ask for a press
     late = { quantity = quote.quantity, total = quote.total, at = GetTime() }
     dropQuote()
-    ns.Print("|cffff6060not bought:|r no \"You won an auction\" from the game. Looking again.")
+    ns.Print("|cffff6060not bought:|r the game did not confirm it. Looking again.")
     send()
   end)
 end
@@ -268,7 +268,7 @@ function Modern.Buy()
       buying[deal.auctionID] = nil
       ns.spent = ns.spent - deal.buyout
       late = { quantity = deal.count, total = deal.buyout, at = GetTime() }
-      ns.Print("|cffff6060not bought:|r no \"You won an auction\" from the game. Looking again.")
+      ns.Print("|cffff6060not bought:|r the game did not confirm it. Looking again.")
       send()
     end
   end)
@@ -298,9 +298,27 @@ local function wonMessage(msg)
   return name ~= nil and msg:sub(1, #won) == won
 end
 
-local function won()
-  if quote and quote.confirming then return bought() end
+-- The game says a purchase went through. Clients differ in which signal they send (an event, or only the chat
+-- line), and some send two for one purchase: the first counts, the others within a moment are the same purchase.
+local lastWon = -10
+
+local function won(auctionID)
+  if auctionID and buying[auctionID] then
+    local deal = buying[auctionID]
+    buying[auctionID] = nil
+    lastWon = GetTime()
+    ns.Print(("bought %d %s for %s (%s each)."):format(
+      deal.count, ns.ItemName(), ns.Money(deal.buyout), ns.Money(deal.unit)))
+    if not next(buying) then send() end
+    return
+  end
+  if quote and quote.confirming then
+    lastWon = GetTime()
+    return bought()
+  end
+  if GetTime() - lastWon < 2 then return end -- a second signal for the purchase just counted
   if late and GetTime() - late.at < 30 then
+    lastWon = GetTime()
     ns.spent = ns.spent + late.total
     ns.Print(("bought %d %s for %s after all (the game's answer came late)."):format(
       late.quantity, ns.ItemName(), ns.Money(late.total)))
@@ -310,6 +328,7 @@ local function won()
   local id, deal = next(buying)
   if deal then
     buying[id] = nil
+    lastWon = GetTime()
     ns.Print(("bought %d %s for %s (%s each)."):format(
       deal.count, ns.ItemName(), ns.Money(deal.buyout), ns.Money(deal.unit)))
     if not next(buying) then send() end
@@ -364,7 +383,7 @@ if C_AuctionHouse and C_AuctionHouse.SendSearchQuery then
   for _, event in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "COMMODITY_PRICE_UPDATED",
       "COMMODITY_PRICE_UNAVAILABLE", "COMMODITY_PURCHASE_FAILED", "COMMODITY_PURCHASE_SUCCEEDED",
       "AUCTION_HOUSE_SHOW_ERROR", "AUCTION_HOUSE_PURCHASE_COMPLETED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY",
-      "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "CHAT_MSG_SYSTEM" }) do
+      "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "CHAT_MSG_SYSTEM", "COMMODITY_PURCHASED" }) do
     pcall(events.RegisterEvent, events, event) -- an event this client lacks is skipped, not an error
   end
 end
@@ -395,7 +414,11 @@ events:SetScript("OnEvent", function(_, event, a, b)
   elseif event == "COMMODITY_PRICE_UNAVAILABLE" or event == "COMMODITY_PURCHASE_FAILED" then
     failed("the auction house refused it (someone was faster).")
   elseif event == "COMMODITY_PURCHASE_SUCCEEDED" then
-    ns.Trace("purchase succeeded event")
+    won()
+  elseif event == "COMMODITY_PURCHASED" then
+    if a == nil or a == item then won() end
+  elseif event == "AUCTION_HOUSE_PURCHASE_COMPLETED" then
+    won(a)
   elseif event == "AUCTION_HOUSE_SHOW_ERROR" then
     failed("the auction house said no (error " .. tostring(a) .. "); someone was probably faster.")
   elseif event == "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED" then
