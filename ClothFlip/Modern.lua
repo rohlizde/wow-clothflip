@@ -14,8 +14,11 @@ local _, ns = ...
 local Modern = {}
 ns.Modern = Modern
 
-local REFRESH = 1 -- seconds between searches while watching (a busy auction house just makes it wait)
-local QUOTE_FRESH = 1.5 -- seconds a background quote is kept before the list is searched again
+local REFRESH = 2 -- seconds between searches while watching
+-- Seconds a ready price is kept before the list is searched again. Each re-check briefly replaces the price on
+-- the Buy button, and a press in that moment buys nothing, so re-checking often makes buying harder (1.5 s was
+-- too short in play).
+local QUOTE_FRESH = 4
 local QUOTE_WAIT = 3 -- seconds to wait for a quote before giving it up
 local prequote, quoteMisses = true, 0
 

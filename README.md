@@ -14,7 +14,7 @@ at the character screen.
 2. **Item**: search for it in the auction house (or Auctionator) and press **Use shown**. Or click in the box and
    shift-click the item, or type `/cf item <shift-click>` in chat.
 3. **Most per piece**: e.g. `2s`, `1s99`, `1g20s`. Or `/cf price 1s99`.
-4. **Search** starts watching: it searches, then looks again every second. A chime sounds when something is
+4. **Search** starts watching: it searches, then looks again every 2 seconds. A chime sounds when something is
    listed under your price. Press again (**Stop**) to stop.
 5. **Buy** buys what is under your price, with one press:
    - Goods sold as one pooled quantity (price rows, like silk): as soon as pieces are under your price, ClothFlip
