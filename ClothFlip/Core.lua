@@ -1,6 +1,9 @@
 -- Settings, the session's spending, and the two actions every press goes through.
 local addonName, ns = ...
 
+-- Newer clients (WoW Forever is one) keep this under C_Item only.
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
+
 local DEFAULTS = {
   cloth = "silk",          -- which cloth the scan looks for
   margin = 0.05,           -- buy at least this much under the vendor value
@@ -65,20 +68,29 @@ function ns.SetStatus(text)
 end
 
 function ns.Backend()
-  if C_AuctionHouse and C_AuctionHouse.StartCommoditiesPurchase then return ns.Modern end
+  if C_AuctionHouse and C_AuctionHouse.SendSearchQuery then return ns.Modern end
   return ns.Legacy
+end
+
+-- The game hides Lua errors unless asked to show them; a press that fails says so in the chat instead.
+local function guarded(what, action)
+  local ok, err = xpcall(action, function(e) return e end)
+  if not ok then
+    ns.Print("|cffff6060" .. what .. " failed:|r " .. tostring(err))
+    ns.SetStatus(what .. " failed; the reason is in the chat.")
+  end
 end
 
 -- Bound to a key and to the Scan button: a press is what lets the game send the query.
 function ClothFlip_Scan()
   if not ns.ahOpen then return ns.Print("open the auction house first.") end
-  ns.Backend().Scan(ns.Cloth())
+  guarded("Scan", function() ns.Backend().Scan(ns.Cloth()) end)
 end
 
 -- Bound to a key and to the Buy button: one press, at most one purchase.
 function ClothFlip_BuyNext()
   if not ns.ahOpen then return ns.Print("open the auction house first.") end
-  ns.Backend().BuyNext(ns.Cloth())
+  guarded("Buy", function() ns.Backend().BuyNext(ns.Cloth()) end)
 end
 
 local function cmd(input)

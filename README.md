@@ -17,9 +17,11 @@ at the character screen.
 
 1. Open the auction house. The ClothFlip panel appears on its right (drag it anywhere).
 2. Pick the cloth with `<` `>` (Linen, Wool, Silk, Mageweave, Runecloth).
-3. Press **Scan**, then **Buy** once for each deal. Each press buys at most one auction.
-   On the newer auction house, cloth is bought as one quantity: the first press asks for a price, the
-   second press confirms it.
+3. Press **Scan**. The chat says how many deals it found (`scan: 2 deal(s) for Silk Cloth under …`), and the
+   panel shows the next one. Then press **Buy** once for each deal: each press buys one auction, cheapest per
+   piece first. If the auction house sells the cloth as one quantity instead of separate stacks, the first press
+   asks for a price and the second confirms it.
+   If a press goes wrong, the reason is printed in the chat in red.
 4. Bind keys under Esc → Key Bindings → AddOns → ClothFlip ("Scan for cloth deals", "Buy the next cloth
    deal") to do it from the keyboard.
 

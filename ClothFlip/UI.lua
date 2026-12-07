@@ -67,7 +67,7 @@ local function build()
   panel.next:SetPoint("TOP", 0, -122)
   panel.next:SetWidth(212)
 
-  panel.status = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  panel.status = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   panel.status:SetPoint("TOP", 0, -142)
   panel.status:SetWidth(212)
   panel.status:SetJustifyH("CENTER")
@@ -101,6 +101,8 @@ function ns.Show()
   end
   panel:Show()
   ns.SetStatus("Press Scan.")
+  ns.Print(("ready for %s (new auction house: %s). Press Scan, then Buy."):format(
+    ns.Cloth().name, ns.Backend() == ns.Modern and "yes" or "no"))
 end
 
 function ns.Hide()

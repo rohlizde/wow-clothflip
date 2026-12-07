@@ -2,7 +2,7 @@
 ## Title: ClothFlip
 ## Notes: Finds cloth on the auction house that is worth more sold to a vendor (raw or as bandages) or resold, and buys the cheapest one per key press.
 ## Author: owner
-## Version: 0.1.0
+## Version: 0.2.0
 ## SavedVariables: ClothFlipDB
 
 Deals.lua
