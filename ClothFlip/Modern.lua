@@ -177,6 +177,21 @@ function Modern.Watching()
   return watching
 end
 
+-- What one press of Buy would buy right now, or nil: (pieces, total copper, note).
+function Modern.Buyable()
+  if quote then
+    if quote.ready and not quote.confirming then return quote.quantity, quote.total end
+    return nil
+  end
+  local deal = ns.view.deals and ns.view.deals[1]
+  if not deal or next(buying) then return nil end
+  if deal.commodity then
+    if prequote then return nil end -- its price is being asked; the button lights up when it arrives
+    return deal.count, deal.buyout, "press twice"
+  end
+  return deal.count, deal.buyout
+end
+
 local function affordable(deal)
   if deal.buyout > GetMoney() then return ns.SetStatus("Not enough money for the cheapest stack.") end
   if deal.buyout > ns.Left() then

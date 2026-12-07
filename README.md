@@ -25,6 +25,8 @@ at the character screen.
      and the chime sounds. Over your price, nothing is bought.
      (If the game refuses to quote without a key press, ClothFlip says so in chat and Buy takes two presses.)
    - Goods sold as separate stacks: one stack per press; the list refreshes right after, so keep pressing.
+   When a press would buy, you can't miss it: the panel pulses green, the Buy button glows, a big line says
+   **BUY NOW 29 for 57s 94c**, and a warning appears in the middle of the screen. Otherwise the Buy button is dimmed.
 6. Bind keys under Esc → Key Bindings → AddOns → ClothFlip ("Search / stop watching", "Buy the cheapest under
    my price") and keep pressing Buy.
 
