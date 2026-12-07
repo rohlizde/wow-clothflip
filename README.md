@@ -31,7 +31,8 @@ at the character screen.
 What the panel says:
 - "The auction house is busy. Press Buy again." — it takes one request at a time, and the game allows a
   purchase only during your press, so it cannot wait in a queue.
-- "not bought: … someone was faster" (red, in chat) — nothing was spent; it looks again.
+- "bought …" is printed only after the game's own "You won an auction" line, so it always matches your
+  mailbox. "not bought: …" (red) means nothing was spent; it looks again at once.
 - Something does nothing? Type `/cf debug`: every step and every answer from the auction house is printed in
   the chat. `/cf debug` again turns it off.
 - Spending is capped per session: `/cf budget 10g` (default 10g), `/cf reset` to start the count again.
