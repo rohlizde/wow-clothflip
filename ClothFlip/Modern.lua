@@ -43,7 +43,7 @@ function Modern.Reset()
   buying, ns.view = {}, {}
 end
 
-local send
+local send, confirm
 
 local function later()
   if watching and not scheduled then
@@ -181,6 +181,58 @@ local function affordable(deal)
   return true
 end
 
+-- Counted and reported only when the game says it went through (or, on a client that never says, after a pause).
+local function bought()
+  if not (quote and quote.confirming) then return end
+  ns.spent = ns.spent + quote.total
+  ns.Print(("bought %d %s for %s (%s each)."):format(
+    quote.quantity, ns.ItemName(), ns.Money(quote.total), ns.Money(quote.unit)))
+  quote, rows, ns.view, ns.buyLabel = nil, nil, {}, nil
+  ns.SetStatus("Bought. Looking again…")
+  later()
+end
+
+local confirms, seenSuccess = 0, false
+
+function confirm()
+  confirms = confirms + 1
+  local mine = confirms
+  quote.confirming = true
+  ns.buyLabel = "Buying…"
+  ns.SetStatus(("Buying %d for %s…"):format(quote.quantity, ns.Money(quote.total)))
+  C_AuctionHouse.ConfirmCommoditiesPurchase(quote.itemId, quote.quantity)
+  C_Timer.After(3, function()
+    if confirms ~= mine or not (quote and quote.confirming) then return end
+    if not seenSuccess and not quote.retry then return bought() end -- a client that never says it succeeded
+    if quote.retry then return quote.retry() end -- the re-buy at the new price was not taken: ask for a press
+    dropQuote()
+    ns.Print("|cffff6060no answer to the purchase;|r looking again. Check your mailbox before buying more.")
+    later()
+  end)
+end
+
+-- The price changed while buying and is still at or under the target: buy at it. The game may accept that only
+-- from a key press; then the button shows the new price and the next press buys.
+local reconfirmBlocked = false
+
+local function stillUnder(unitPrice, totalPrice)
+  quote.total, quote.unit = totalPrice, unitPrice
+  ns.Print(("the price moved to %s a piece during the buy; still under your %s, buying at it."):format(
+    ns.Money(unitPrice), ns.Money(ClothFlipDB.target)))
+  local function askPress()
+    quote.confirming, quote.retry, quote.ready, quote.at = false, nil, true, GetTime()
+    ns.buyLabel = ("Buy %d · %s"):format(quote.quantity, ns.Money(totalPrice))
+    chime()
+    ns.SetStatus(("Price moved to %s each, still under yours. Press Buy."):format(ns.Money(unitPrice)))
+  end
+  if reconfirmBlocked then return askPress() end
+  quote.retry = askPress
+  if not pcall(confirm) then
+    reconfirmBlocked = true
+    askPress()
+  end
+end
+
 function Modern.Buy()
   if not ns.Ready() then return end
   if not watching then
@@ -190,14 +242,7 @@ function Modern.Buy()
   if not ready() then return ns.SetStatus("The auction house is busy. Press Buy again.") end
   if quote and quote.ready then
     if not affordable({ buyout = quote.total }) then return end
-    quote.confirming = true
-    C_AuctionHouse.ConfirmCommoditiesPurchase(quote.itemId, quote.quantity)
-    ns.spent = ns.spent + quote.total
-    ns.Print(("bought %d %s for %s (%s each)."):format(
-      quote.quantity, ns.ItemName(), ns.Money(quote.total), ns.Money(quote.unit)))
-    quote, rows, ns.view, ns.buyLabel = nil, nil, {}, nil
-    ns.SetStatus("Bought. Looking again…")
-    return later()
+    return confirm()
   end
   if quote then return ns.SetStatus("Getting the price; press Buy again in a moment.") end
   local deal = ns.view.deals and ns.view.deals[1]
@@ -236,10 +281,16 @@ end
 local function priced(unitPrice, totalPrice)
   if not quote then return end
   if unitPrice > ClothFlipDB.target or totalPrice > ns.Left() or totalPrice > GetMoney() then
+    local during = quote.confirming
     dropQuote()
+    if during then
+      ns.Print(("|cffff6060not bought:|r the price moved to %s a piece during the buy, over your %s."):format(
+        ns.Money(unitPrice), ns.Money(ClothFlipDB.target)))
+    end
     ns.SetStatus(("The price moved to %s a piece; not buying."):format(ns.Money(unitPrice)))
     return later()
   end
+  if quote.confirming then return stillUnder(unitPrice, totalPrice) end
   quoteMisses = 0
   local first = not quote.ready
   quote.total, quote.unit, quote.ready, quote.at = totalPrice, unitPrice, true, GetTime()
@@ -290,7 +341,10 @@ events:SetScript("OnEvent", function(_, event, a, b)
     ns.shown = a and a.itemID
     if a and a.itemID == item then answered("item", itemRows(a)) end
   elseif event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
-    if a == "ClothFlip" and quote and quote.background then
+    if a == "ClothFlip" and quote and quote.confirming and quote.retry then
+      reconfirmBlocked = true -- the game wants a key press to buy at the new price
+      quote.retry()
+    elseif a == "ClothFlip" and quote and quote.background then
       prequote, quote, ns.buyLabel = false, nil, nil
       ns.Print("the game refused to quote a price without a key press, so Buy takes two presses: "
         .. "the first asks the price, the second buys.")
@@ -301,7 +355,8 @@ events:SetScript("OnEvent", function(_, event, a, b)
   elseif event == "COMMODITY_PRICE_UNAVAILABLE" or event == "COMMODITY_PURCHASE_FAILED" then
     failed("the auction house refused it (someone was faster).")
   elseif event == "COMMODITY_PURCHASE_SUCCEEDED" then
-    later()
+    seenSuccess = true
+    bought()
   elseif event == "AUCTION_HOUSE_SHOW_ERROR" then
     failed("the auction house said no (error " .. tostring(a) .. "); someone was probably faster.")
   elseif event == "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED" then

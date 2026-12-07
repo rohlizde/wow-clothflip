@@ -20,6 +20,9 @@ at the character screen.
    - Goods sold as one pooled quantity (price rows, like silk): as soon as pieces are under your price, ClothFlip
      asks the game for the total in the background, and the button shows it, e.g. **Buy 29 · 57s 94c**. One press
      buys exactly that. If the price moves above yours, the button goes back to plain **Buy** and nothing is bought.
+     If the price changes *during* the buy (someone bought part of it) and is still at or under yours, ClothFlip
+     buys at the new price and says so in chat; if the game wants a press for that, the button shows the new price
+     and the chime sounds. Over your price, nothing is bought.
      (If the game refuses to quote without a key press, ClothFlip says so in chat and Buy takes two presses.)
    - Goods sold as separate stacks: one stack per press; the list refreshes right after, so keep pressing.
 6. Bind keys under Esc → Key Bindings → AddOns → ClothFlip ("Search / stop watching", "Buy the cheapest under
