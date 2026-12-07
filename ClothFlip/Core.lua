@@ -18,8 +18,13 @@ function ns.Print(message)
   DEFAULT_CHAT_FRAME:AddMessage("|cff8fd6ffClothFlip|r " .. message)
 end
 
+-- Copper as gold/silver/copper. The name of the game's own formatter differs between clients; plain text otherwise.
 function ns.Money(copper)
-  return GetCoinTextureString(math.floor((copper or 0) + 0.5))
+  copper = math.floor((copper or 0) + 0.5)
+  if GetMoneyString then return GetMoneyString(copper, true) end
+  if GetCoinTextureString then return GetCoinTextureString(copper) end
+  local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+  return (g > 0 and g .. "g " or "") .. ((g > 0 or s > 0) and s .. "s " or "") .. c .. "c"
 end
 
 function ns.SetStatus(text)
