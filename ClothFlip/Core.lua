@@ -9,6 +9,8 @@ local DEFAULTS = {
   item = nil,              -- item id to watch
   target = nil,            -- most to pay per piece, in copper
   budget = 10 * 10000,     -- most to spend per session, in copper
+  refresh = 2,             -- seconds between searches while watching
+  hold = 4,                -- seconds a ready price is kept before checking again
 }
 
 ns.spent = 0
@@ -79,6 +81,23 @@ function ns.SetTarget(text)
   return true
 end
 
+-- The two timings: how often to search, how long a ready price is held. Seconds, decimals allowed.
+local LIMITS = { refresh = { 0.5, 10, "search every" }, hold = { 1, 30, "hold the price" } }
+
+function ns.SetTiming(which, text)
+  local limit = LIMITS[which]
+  local seconds = tonumber((tostring(text or ""):gsub(",", ".")))
+  if not seconds then
+    ns.Print(("usage: /cf %s <seconds>, from %s to %s (now %s)."):format(which, limit[1], limit[2], ClothFlipDB[which]))
+    return false
+  end
+  seconds = math.max(limit[1], math.min(limit[2], seconds))
+  ClothFlipDB[which] = seconds
+  ns.Print(("%s %ss."):format(limit[3], seconds))
+  if ns.Refresh then ns.Refresh() end
+  return true
+end
+
 function ns.Ready()
   local missing = not ClothFlipDB.item and "Set the item first: click in the Item box, shift-click the item, Enter."
     or not ClothFlipDB.target and "Set your price first: type it in the price box (e.g. 2s) and press Enter."
@@ -124,6 +143,8 @@ local function cmd(input)
     ns.SetItem(rest)
   elseif word == "price" then
     ns.SetTarget(rest)
+  elseif word == "refresh" or word == "hold" then
+    ns.SetTiming(word, rest)
   elseif word == "budget" then
     local copper = ns.ParseMoney(rest)
     if not copper then return ns.Print("usage: /cf budget 10g") end
@@ -144,7 +165,8 @@ local function cmd(input)
     ns.Print(("%s at or under %s a piece. Spent %s of %s."):format(
       ns.ItemName() or "no item", ClothFlipDB.target and ns.Money(ClothFlipDB.target) or "no price",
       ns.Money(ns.spent), ns.Money(ClothFlipDB.budget)))
-    ns.Print("/cf item <shift-click or id> · /cf price 3s89 · /cf budget 10g · /cf reset")
+    ns.Print(("search every %ss, hold the price %ss."):format(ClothFlipDB.refresh, ClothFlipDB.hold))
+    ns.Print("/cf item <shift-click or id> · /cf price 3s89 · /cf refresh 2 · /cf hold 4 · /cf budget 10g · /cf reset")
   end
   if ns.Refresh then ns.Refresh() end
 end

@@ -48,7 +48,7 @@ end
 
 local function build()
   panel = CreateFrame("Frame", "ClothFlipPanel", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  panel:SetSize(260, 250)
+  panel:SetSize(260, 300)
   panel:SetFrameStrata("DIALOG") -- above the auction house and profession windows
   panel:SetClampedToScreen(true)
   if panel.SetBackdrop then
@@ -93,6 +93,25 @@ local function build()
   panel.buy = button(panel, "Buy", 120, function() ClothFlip_BuyNext() end)
   panel.buy:SetPoint("TOPRIGHT", -16, -116)
 
+  -- The two timings, to find the sweet spot: type a number of seconds and press Enter.
+  local function timing(text, x, which)
+    local l = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    l:SetPoint("BOTTOMLEFT", x, 22)
+    l:SetText(text)
+    local b = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+    b:SetSize(30, 20)
+    b:SetPoint("LEFT", l, "RIGHT", 8, 0)
+    b:SetAutoFocus(false)
+    b:SetScript("OnEnterPressed", function(self)
+      ns.SetTiming(which, self:GetText())
+      self:ClearFocus()
+    end)
+    b:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    return b
+  end
+  panel.refresh = timing("Search every (s)", 16, "refresh")
+  panel.hold = timing("Hold price (s)", 140, "hold")
+
   panel.listed = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   panel.listed:SetPoint("TOPLEFT", 16, -150)
   panel.listed:SetWidth(228)
@@ -118,6 +137,8 @@ function ns.Refresh()
   if not panel.price:HasFocus() then panel.price:SetText(priceText(ClothFlipDB.target)) end
   panel.search:SetText(ns.Modern.Watching() and "Stop" or "Search")
   panel.buy:SetText(ns.buyLabel or "Buy")
+  if not panel.refresh:HasFocus() then panel.refresh:SetText(tostring(ClothFlipDB.refresh)) end
+  if not panel.hold:HasFocus() then panel.hold:SetText(tostring(ClothFlipDB.hold)) end
   local view, lines = ns.view or {}, {}
   if view.cheapest then table.insert(lines, "Cheapest now: " .. ns.Money(view.cheapest) .. " a piece") end
   local deal = view.deals and view.deals[1]

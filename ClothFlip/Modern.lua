@@ -14,11 +14,12 @@ local _, ns = ...
 local Modern = {}
 ns.Modern = Modern
 
-local REFRESH = 2 -- seconds between searches while watching
--- Seconds a ready price is kept before the list is searched again. Each re-check briefly replaces the price on
--- the Buy button, and a press in that moment buys nothing, so re-checking often makes buying harder (1.5 s was
--- too short in play).
-local QUOTE_FRESH = 4
+-- Both are settings (/cf refresh, /cf hold, or the panel), saved per account.
+-- REFRESH: seconds between searches while watching.
+-- QUOTE_FRESH: seconds a ready price is kept before the list is searched again. Each re-check briefly replaces the
+-- price on the Buy button, and a press in that moment buys nothing, so a short hold makes buying harder.
+local function REFRESH() return ClothFlipDB.refresh or 2 end
+local function QUOTE_FRESH() return ClothFlipDB.hold or 4 end
 local QUOTE_WAIT = 3 -- seconds to wait for a quote before giving it up
 local prequote, quoteMisses = true, 0
 
@@ -51,7 +52,7 @@ local send, confirm
 local function later()
   if watching and not scheduled then
     scheduled = true
-    C_Timer.After(REFRESH, function()
+    C_Timer.After(REFRESH(), function()
       scheduled = false
       send()
     end)
@@ -68,7 +69,7 @@ function send()
   end
   if quote then
     local age = GetTime() - quote.at
-    if (quote.ready and age < QUOTE_FRESH) or (not quote.ready and age < QUOTE_WAIT) then return later() end
+    if (quote.ready and age < QUOTE_FRESH()) or (not quote.ready and age < QUOTE_WAIT) then return later() end
     -- A ready quote stays usable while the list is searched again; the answer asks a fresh one.
   end
   if quote and not quote.ready then
@@ -132,7 +133,7 @@ function Modern.Recheck()
   if #view.deals > 0 then
     if not had then chime() end
     local deal = view.deals[1]
-    local stale = quote and quote.ready and quote.background and GetTime() - quote.at >= QUOTE_FRESH
+    local stale = quote and quote.ready and quote.background and GetTime() - quote.at >= QUOTE_FRESH()
     if deal.commodity and prequote and watching and (not quote or stale) and not next(buying) then
       -- Ask the price now, so one press buys.
       quote = { itemId = ClothFlipDB.item, quantity = deal.count, background = true, at = GetTime() }

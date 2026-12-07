@@ -35,6 +35,11 @@ What the panel says:
   mailbox. "not bought: …" (red) means nothing was spent; it looks again at once.
 - Something does nothing? Type `/cf debug`: every step and every answer from the auction house is printed in
   the chat. `/cf debug` again turns it off.
+- **Timings**, to find your sweet spot (bottom of the panel, or in chat; saved between sessions):
+  - *Search every* (`/cf refresh 2`): seconds between searches, 0.5–10. Default 2.
+  - *Hold price* (`/cf hold 4`): seconds the price on the Buy button is kept before it is checked again, 1–30.
+    Default 4. Each check briefly replaces the price, and a press in that moment buys nothing, so a longer hold
+    makes buying easier; a shorter one keeps the price fresher.
 - Spending is capped per session: `/cf budget 10g` (default 10g), `/cf reset` to start the count again.
 
 ## Why a press per purchase
