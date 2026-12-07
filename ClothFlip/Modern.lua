@@ -4,8 +4,10 @@
 -- Buy takes the cheapest offer at or under the price:
 --   * separate auctions (a stack each): one stack per press (the game allows one purchase per key press);
 --     the list refreshes right after, so the next press takes the next stack.
---   * a commodity (one pooled quantity): all pieces under the price at once; the game asks for a price first,
---     so the first press asks and the second press confirms.
+--   * a commodity (one pooled quantity): all pieces under the price at once. The game wants a price quote before
+--     the purchase; ClothFlip asks for it in the background as soon as something is under your price and keeps it
+--     fresh, so one press confirms it, at the price the Buy button shows. If this client refuses to quote without
+--     a press, it falls back to two presses (the first asks, the second confirms) and says so.
 -- The auction house takes one request at a time and silently drops one sent while it is busy. A search waits for
 -- it; a purchase cannot wait (it must happen during your press), so Buy says "busy, press again".
 local _, ns = ...
@@ -13,6 +15,9 @@ local Modern = {}
 ns.Modern = Modern
 
 local REFRESH = 2 -- seconds between searches while watching
+local QUOTE_FRESH = 4 -- seconds a background quote is kept before the list is searched again
+local QUOTE_WAIT = 3 -- seconds to wait for a quote before giving it up
+local prequote, quoteMisses = true, 0
 
 local watching, waiting, asked, scheduled, quote
 local rows = nil -- the last answer: { kind = "item" | "commodity", ... }
@@ -27,9 +32,14 @@ local function chime()
   pcall(PlaySound, SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959)
 end
 
-function Modern.Reset()
+local function dropQuote()
   if quote and C_AuctionHouse.CancelCommoditiesPurchase then C_AuctionHouse.CancelCommoditiesPurchase() end
-  watching, waiting, asked, quote, rows = false, false, nil, nil, nil
+  quote, ns.buyLabel = nil, nil
+end
+
+function Modern.Reset()
+  dropQuote()
+  watching, waiting, asked, rows = false, false, nil, nil
   buying, ns.view = {}, {}
 end
 
@@ -49,9 +59,26 @@ local busyTries, silent, sent = 0, false, 0
 
 function send()
   if not watching or not ClothFlipDB.item then return ns.Trace("send: not watching or no item") end
-  if quote or next(buying) then
+  if next(buying) or (quote and quote.confirming) then
     ns.Trace("send: a purchase is in flight; later")
     return later()
+  end
+  if quote then
+    local age = GetTime() - quote.at
+    if (quote.ready and age < QUOTE_FRESH) or (not quote.ready and age < QUOTE_WAIT) then return later() end
+    -- A ready quote stays usable while the list is searched again; the answer asks a fresh one.
+  end
+  if quote and not quote.ready then
+    if quote.background then
+      quoteMisses = quoteMisses + 1
+      ns.Trace("send: no price quote came back (" .. quoteMisses .. ")")
+      if quoteMisses >= 2 and prequote then
+        prequote = false
+        ns.Print("this client does not quote a price without a key press, so Buy takes two presses here: "
+          .. "the first asks the price, the second buys.")
+      end
+    end
+    dropQuote() -- stale: look at the list again
   end
   if not ready() and busyTries < 3 then
     -- Not every client says when it is free again, so look again shortly, and after a few tries send anyway.
@@ -101,7 +128,19 @@ function Modern.Recheck()
   ns.view = view
   if #view.deals > 0 then
     if not had then chime() end
+    local deal = view.deals[1]
+    local stale = quote and quote.ready and quote.background and GetTime() - quote.at >= QUOTE_FRESH
+    if deal.commodity and prequote and watching and (not quote or stale) and not next(buying) then
+      -- Ask the price now, so one press buys.
+      quote = { itemId = ClothFlipDB.item, quantity = deal.count, background = true, at = GetTime() }
+      ns.Trace("quote: asking the price of " .. deal.count)
+      C_AuctionHouse.StartCommoditiesPurchase(ClothFlipDB.item, deal.count)
+      return ns.SetStatus(("Under your price: %d. Getting the price…"):format(deal.count))
+    end
     ns.SetStatus("Under your price now. Press Buy.")
+  elseif quote and quote.background then
+    dropQuote() -- nothing under the price any more
+    return Modern.Recheck()
   elseif view.cheapest then
     ns.SetStatus(watching and "Nothing under your price yet. Watching…" or "Nothing under your price.")
   else
@@ -150,19 +189,22 @@ function Modern.Buy()
   end
   if not ready() then return ns.SetStatus("The auction house is busy. Press Buy again.") end
   if quote and quote.ready then
+    if not affordable({ buyout = quote.total }) then return end
+    quote.confirming = true
     C_AuctionHouse.ConfirmCommoditiesPurchase(quote.itemId, quote.quantity)
     ns.spent = ns.spent + quote.total
-    ns.Print(("bought %d %s for %s."):format(quote.quantity, ns.ItemName(), ns.Money(quote.total)))
-    quote, rows, ns.view = nil, nil, {}
+    ns.Print(("bought %d %s for %s (%s each)."):format(
+      quote.quantity, ns.ItemName(), ns.Money(quote.total), ns.Money(quote.unit)))
+    quote, rows, ns.view, ns.buyLabel = nil, nil, {}, nil
     ns.SetStatus("Bought. Looking again…")
     return later()
   end
-  if quote then return ns.SetStatus("Waiting for the price; press Buy again in a moment.") end
+  if quote then return ns.SetStatus("Getting the price; press Buy again in a moment.") end
   local deal = ns.view.deals and ns.view.deals[1]
   if not deal then return ns.SetStatus("Nothing under your price right now. Watching…") end
   if not affordable(deal) then return end
   if deal.commodity then
-    quote = { itemId = ClothFlipDB.item, quantity = deal.count }
+    quote = { itemId = ClothFlipDB.item, quantity = deal.count, at = GetTime() }
     C_AuctionHouse.StartCommoditiesPurchase(ClothFlipDB.item, deal.count)
     return ns.SetStatus(("Asking the price of %d…"):format(deal.count))
   end
@@ -185,7 +227,7 @@ local function failed(why)
     ns.spent = ns.spent - deal.buyout
     buying[id] = nil
   end
-  quote = nil
+  quote, ns.buyLabel = nil, nil
   ns.Print("|cffff6060not bought:|r " .. why)
   ns.SetStatus("Not bought; looking again…")
   later()
@@ -194,15 +236,17 @@ end
 local function priced(unitPrice, totalPrice)
   if not quote then return end
   if unitPrice > ClothFlipDB.target or totalPrice > ns.Left() or totalPrice > GetMoney() then
-    C_AuctionHouse.CancelCommoditiesPurchase()
-    quote = nil
+    dropQuote()
     ns.SetStatus(("The price moved to %s a piece; not buying."):format(ns.Money(unitPrice)))
     return later()
   end
-  quote.total, quote.ready = totalPrice, true
-  chime()
-  ns.SetStatus(("%d for %s (%s each). Press Buy again to confirm."):format(
-    quote.quantity, ns.Money(totalPrice), ns.Money(unitPrice)))
+  quoteMisses = 0
+  local first = not quote.ready
+  quote.total, quote.unit, quote.ready, quote.at = totalPrice, unitPrice, true, GetTime()
+  ns.buyLabel = ("Buy %d · %s"):format(quote.quantity, ns.Money(totalPrice))
+  if first and not quote.background then chime() end
+  ns.SetStatus(("%d for %s (%s each). Press Buy%s."):format(quote.quantity, ns.Money(totalPrice),
+    ns.Money(unitPrice), quote.background and "" or " again to confirm"))
 end
 
 local function itemRows(itemKey)
@@ -231,7 +275,7 @@ if C_AuctionHouse and C_AuctionHouse.SendSearchQuery then
   for _, event in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "COMMODITY_PRICE_UPDATED",
       "COMMODITY_PRICE_UNAVAILABLE", "COMMODITY_PURCHASE_FAILED", "COMMODITY_PURCHASE_SUCCEEDED",
       "AUCTION_HOUSE_SHOW_ERROR", "AUCTION_HOUSE_PURCHASE_COMPLETED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY",
-      "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED" }) do
+      "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
     pcall(events.RegisterEvent, events, event) -- an event this client lacks is skipped, not an error
   end
 end
@@ -240,9 +284,18 @@ events:SetScript("OnEvent", function(_, event, a, b)
   ns.Trace(("event %s %s %s"):format(event, type(a) == "table" and ("itemID=" .. tostring(a.itemID)) or tostring(a),
     tostring(b)))
   if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then
+    ns.shown = a -- what the auction house shows now, for "Use shown"
     if a == item then answered("commodity", commodityRows(a)) end
   elseif event == "ITEM_SEARCH_RESULTS_UPDATED" then
+    ns.shown = a and a.itemID
     if a and a.itemID == item then answered("item", itemRows(a)) end
+  elseif event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
+    if a == "ClothFlip" and quote and quote.background then
+      prequote, quote, ns.buyLabel = false, nil, nil
+      ns.Print("the game refused to quote a price without a key press, so Buy takes two presses: "
+        .. "the first asks the price, the second buys.")
+      later()
+    end
   elseif event == "COMMODITY_PRICE_UPDATED" then
     priced(a, b)
   elseif event == "COMMODITY_PRICE_UNAVAILABLE" or event == "COMMODITY_PURCHASE_FAILED" then

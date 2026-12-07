@@ -74,14 +74,23 @@ local function build()
   title:SetText("ClothFlip")
 
   label(panel, "Item (click here, then shift-click the item)", -34)
-  panel.item = box(panel, -48, 216, function(text) ns.SetItem(text) end)
+  panel.item = box(panel, -48, 150, function(text) ns.SetItem(text) end)
+  -- The item the auction house (or Auctionator) is showing now.
+  panel.useShown = button(panel, "Use shown", 64, function()
+    if ns.shown then
+      ns.SetItem(tostring(ns.shown))
+    else
+      ns.Print("search for the item in the auction house first, then press Use shown.")
+    end
+  end)
+  panel.useShown:SetPoint("TOPRIGHT", -14, -45)
 
   label(panel, "Most per piece (e.g. 2s or 1s99)", -74)
   panel.price = box(panel, -88, 100, function(text) ns.SetTarget(text) end)
 
   panel.search = button(panel, "Search", 108, function() ClothFlip_Scan() end)
   panel.search:SetPoint("TOPLEFT", 16, -116)
-  panel.buy = button(panel, "Buy", 108, function() ClothFlip_BuyNext() end)
+  panel.buy = button(panel, "Buy", 120, function() ClothFlip_BuyNext() end)
   panel.buy:SetPoint("TOPRIGHT", -16, -116)
 
   panel.listed = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -108,6 +117,7 @@ function ns.Refresh()
   if not panel.item:HasFocus() then panel.item:SetText(ns.ItemName() or "") end
   if not panel.price:HasFocus() then panel.price:SetText(priceText(ClothFlipDB.target)) end
   panel.search:SetText(ns.Modern.Watching() and "Stop" or "Search")
+  panel.buy:SetText(ns.buyLabel or "Buy")
   local view, lines = ns.view or {}, {}
   if view.cheapest then table.insert(lines, "Cheapest now: " .. ns.Money(view.cheapest) .. " a piece") end
   local deal = view.deals and view.deals[1]

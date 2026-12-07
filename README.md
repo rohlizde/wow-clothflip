@@ -11,15 +11,16 @@ at the character screen.
 ## Use
 
 1. Open the auction house. The ClothFlip panel appears beside it; drag it anywhere, it stays there.
-2. **Item**: click in the box, then shift-click the item (a result in the auction house, or in your bags).
-   Or `/cf item <shift-click>` in chat.
-3. **Most per piece**: e.g. `2s`, `1s99`, `1g20s`, then Enter. Or `/cf price 1s99`.
+2. **Item**: search for it in the auction house (or Auctionator) and press **Use shown**. Or click in the box and
+   shift-click the item, or type `/cf item <shift-click>` in chat.
+3. **Most per piece**: e.g. `2s`, `1s99`, `1g20s`. Or `/cf price 1s99`.
 4. **Search** starts watching: it searches, then looks again every 2 seconds. A chime sounds when something is
    listed under your price. Press again (**Stop**) to stop.
-5. **Buy** buys the cheapest offer under your price:
-   - Cloth and other goods sold as one pooled quantity (price rows, like silk): the first press takes **every
-     piece under your price** and asks the game for the total; the second press confirms it (the game's own
-     "Buy Now" step). If the price moved above yours in between, nothing is bought.
+5. **Buy** buys what is under your price, with one press:
+   - Goods sold as one pooled quantity (price rows, like silk): as soon as pieces are under your price, ClothFlip
+     asks the game for the total in the background, and the button shows it, e.g. **Buy 29 · 57s 94c**. One press
+     buys exactly that. If the price moves above yours, the button goes back to plain **Buy** and nothing is bought.
+     (If the game refuses to quote without a key press, ClothFlip says so in chat and Buy takes two presses.)
    - Goods sold as separate stacks: one stack per press; the list refreshes right after, so keep pressing.
 6. Bind keys under Esc → Key Bindings → AddOns → ClothFlip ("Search / stop watching", "Buy the cheapest under
    my price") and keep pressing Buy.
