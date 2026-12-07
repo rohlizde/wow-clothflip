@@ -1,28 +1,18 @@
--- Settings, the session's spending, and the two actions every press goes through.
+-- Settings (the item and the most to pay per piece), the session's spending, and the two key actions.
 local addonName, ns = ...
 
--- Newer clients (WoW Forever is one) keep this under C_Item only.
+-- Newer clients (WoW Forever is one) keep these under C_Item only.
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
+local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
 
 local DEFAULTS = {
-  cloth = "silk",          -- which cloth the scan looks for
-  margin = 0.05,           -- buy at least this much under the vendor value
-  bandages = true,         -- count bandage vendor value (you know the First Aid recipe)
-  resale = {},             -- cloth key → copper per piece you are happy to pay to relist
+  item = nil,              -- item id to watch
+  target = nil,            -- most to pay per piece, in copper
   budget = 10 * 10000,     -- most to spend per session, in copper
 }
 
 ns.spent = 0
-ns.deals = {}
-ns.status = "Open the auction house and press Scan."
-
-local function copyDefaults(target, source)
-  for k, v in pairs(source) do
-    if target[k] == nil then
-      target[k] = type(v) == "table" and {} or v
-    end
-  end
-end
+ns.status = "Set the item and your price, then press Search."
 
 function ns.Print(message)
   DEFAULT_CHAT_FRAME:AddMessage("|cff8fd6ffClothFlip|r " .. message)
@@ -32,44 +22,55 @@ function ns.Money(copper)
   return GetCoinTextureString(math.floor((copper or 0) + 0.5))
 end
 
-function ns.Cloth()
-  return ns.ClothByKey(ClothFlipDB.cloth) or ns.CLOTH[3]
+function ns.SetStatus(text)
+  ns.status = text
+  if ns.Refresh then ns.Refresh() end
 end
 
-local function vendorPrice(itemId)
-  local sellPrice = select(11, GetItemInfo(itemId))
-  return sellPrice
-end
-
--- The highest price per piece worth paying for the chosen cloth, and why.
-function ns.Limit()
-  local cloth = ns.Cloth()
-  local value, how = ns.VendorValue(cloth, vendorPrice, ClothFlipDB.bandages)
-  local resale = ClothFlipDB.resale[cloth.key]
-  local limit = ns.UnitLimit(value, ClothFlipDB.margin, resale)
-  local reason
-  if resale and resale >= limit then
-    reason = "your resale price"
-  elseif how == "raw" then
-    reason = "vendor price of the cloth"
-  else
-    reason = "vendor price of " .. (GetItemInfo(how) or ("item " .. how))
-  end
-  return limit, reason
+function ns.ItemName(id)
+  id = id or ClothFlipDB.item
+  if not id then return nil end
+  return (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or GetItemInfo(id) or ("item " .. id)
 end
 
 function ns.Left()
   return ClothFlipDB.budget - ns.spent
 end
 
-function ns.SetStatus(text)
-  ns.status = text
-  if ns.Refresh then ns.Refresh() end
+-- text: an item link (shift-click), an item id, or a name the game has seen this session.
+function ns.SetItem(text)
+  local id = ns.ItemIdFrom(text)
+  if not id and text and text ~= "" and GetItemInfoInstant then id = GetItemInfoInstant(text) end
+  if not id then
+    ns.Print("could not find \"" .. tostring(text) .. "\". Shift-click the item (in the auction house or your bags) "
+      .. "into the Item box, or type its id.")
+    return false
+  end
+  if ClothFlipDB.item ~= id then
+    ClothFlipDB.item = id
+    if ns.Modern then ns.Modern.Reset() end
+  end
+  if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+  ns.SetStatus("Watching " .. ns.ItemName(id) .. ". Press Search.")
+  return true
 end
 
-function ns.Backend()
-  if C_AuctionHouse and C_AuctionHouse.SendSearchQuery then return ns.Modern end
-  return ns.Legacy
+function ns.SetTarget(text)
+  local copper = ns.ParseMoney(text)
+  if not copper or copper <= 0 then
+    ns.Print("could not read the price \"" .. tostring(text) .. "\". Write it like 3s89, 3.89s or 1g20s.")
+    return false
+  end
+  ClothFlipDB.target = copper
+  ns.SetStatus("Buying at or under " .. ns.Money(copper) .. " a piece.")
+  if ns.Modern then ns.Modern.Recheck() end
+  return true
+end
+
+function ns.Ready()
+  if not ClothFlipDB.item then return ns.SetStatus("Set the item first (shift-click it into the Item box).") end
+  if not ClothFlipDB.target then return ns.SetStatus("Set your price per piece first.") end
+  return true
 end
 
 -- The game hides Lua errors unless asked to show them; a press that fails says so in the chat instead.
@@ -81,58 +82,38 @@ local function guarded(what, action)
   end
 end
 
--- Bound to a key and to the Scan button: a press is what lets the game send the query.
+-- Button 1 / its key: start watching the item (search, then refresh every few seconds), or stop.
 function ClothFlip_Scan()
   if not ns.ahOpen then return ns.Print("open the auction house first.") end
-  guarded("Scan", function() ns.Backend().Scan(ns.Cloth()) end)
+  guarded("Search", function() ns.Modern.Toggle() end)
 end
 
--- Bound to a key and to the Buy button: one press, at most one purchase.
+-- Button 2 / its key: buy the cheapest offer under the price, then refresh.
 function ClothFlip_BuyNext()
   if not ns.ahOpen then return ns.Print("open the auction house first.") end
-  guarded("Buy", function() ns.Backend().BuyNext(ns.Cloth()) end)
+  guarded("Buy", function() ns.Modern.Buy() end)
 end
 
 local function cmd(input)
   local word, rest = (input or ""):match("^(%S*)%s*(.-)$")
   word = word:lower()
-  if word == "cloth" and ns.ClothByKey(rest) then
-    ClothFlipDB.cloth = rest:lower()
-    ns.deals = {}
-    ns.SetStatus("Now looking for " .. ns.Cloth().name .. ". Press Scan.")
-  elseif word == "resale" then
-    local key, price = rest:match("^(%S+)%s*(.*)$")
-    local cloth = ns.ClothByKey(key)
-    if not cloth then return ns.Print("usage: /cf resale silk 3s50 (or: /cf resale silk off)") end
-    if price == "off" then
-      ClothFlipDB.resale[cloth.key] = nil
-      ns.Print(cloth.name .. ": no resale price.")
-    else
-      local copper = ns.ParseMoney(price)
-      if not copper then return ns.Print("could not read the price \"" .. price .. "\".") end
-      ClothFlipDB.resale[cloth.key] = copper
-      ns.Print(cloth.name .. ": buy up to " .. ns.Money(copper) .. " a piece to resell.")
-    end
+  if word == "item" then
+    ns.SetItem(rest)
+  elseif word == "price" then
+    ns.SetTarget(rest)
   elseif word == "budget" then
     local copper = ns.ParseMoney(rest)
     if not copper then return ns.Print("usage: /cf budget 10g") end
     ClothFlipDB.budget = copper
     ns.Print("session budget " .. ns.Money(copper) .. ", spent so far " .. ns.Money(ns.spent) .. ".")
-  elseif word == "margin" and tonumber(rest) then
-    ClothFlipDB.margin = tonumber(rest) / 100
-    ns.Print(("margin under vendor value: %d%%."):format(tonumber(rest)))
-  elseif word == "bandages" then
-    ClothFlipDB.bandages = rest:lower() ~= "off"
-    ns.Print("bandage value " .. (ClothFlipDB.bandages and "counted." or "ignored."))
   elseif word == "reset" then
     ns.spent = 0
     ns.Print("spending this session reset to 0.")
   else
-    local limit, reason = ns.Limit()
-    ns.Print(("%s: up to %s a piece (%s). Spent %s of %s."):format(
-      ns.Cloth().name, ns.Money(limit), reason, ns.Money(ns.spent), ns.Money(ClothFlipDB.budget)))
-    ns.Print("/cf cloth linen|wool|silk|mageweave|runecloth · /cf resale silk 3s50 · /cf budget 10g · "
-      .. "/cf margin 5 · /cf bandages on|off · /cf reset")
+    ns.Print(("%s at or under %s a piece. Spent %s of %s."):format(
+      ns.ItemName() or "no item", ClothFlipDB.target and ns.Money(ClothFlipDB.target) or "no price",
+      ns.Money(ns.spent), ns.Money(ClothFlipDB.budget)))
+    ns.Print("/cf item <shift-click or id> · /cf price 3s89 · /cf budget 10g · /cf reset")
   end
   if ns.Refresh then ns.Refresh() end
 end
@@ -141,25 +122,31 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("AUCTION_HOUSE_SHOW")
 events:RegisterEvent("AUCTION_HOUSE_CLOSED")
+pcall(events.RegisterEvent, events, "GET_ITEM_INFO_RECEIVED")
 events:SetScript("OnEvent", function(_, event, arg)
   if event == "ADDON_LOADED" and arg == addonName then
     ClothFlipDB = ClothFlipDB or {}
-    copyDefaults(ClothFlipDB, DEFAULTS)
-    for _, cloth in ipairs(ns.CLOTH) do
-      GetItemInfo(cloth.id) -- asks the game to cache vendor prices before the first scan
-      for _, made in ipairs(cloth.bandages) do GetItemInfo(made[1]) end
+    for k, v in pairs(DEFAULTS) do
+      if ClothFlipDB[k] == nil then ClothFlipDB[k] = v end
+    end
+    -- Settings from the cloth-only version are not used any more.
+    ClothFlipDB.cloth, ClothFlipDB.resale, ClothFlipDB.margin, ClothFlipDB.bandages = nil, nil, nil, nil
+    if ClothFlipDB.item and C_Item and C_Item.RequestLoadItemDataByID then
+      C_Item.RequestLoadItemDataByID(ClothFlipDB.item)
     end
     SLASH_CLOTHFLIP1, SLASH_CLOTHFLIP2 = "/clothflip", "/cf"
     SlashCmdList.CLOTHFLIP = cmd
     BINDING_HEADER_CLOTHFLIP = "ClothFlip"
-    BINDING_NAME_CLOTHFLIP_BUYNEXT = "Buy the next cloth deal"
-    BINDING_NAME_CLOTHFLIP_SCAN = "Scan for cloth deals"
+    BINDING_NAME_CLOTHFLIP_BUYNEXT = "Buy the cheapest under my price"
+    BINDING_NAME_CLOTHFLIP_SCAN = "Search / stop watching"
   elseif event == "AUCTION_HOUSE_SHOW" then
     ns.ahOpen = true
     if ns.Show then ns.Show() end
   elseif event == "AUCTION_HOUSE_CLOSED" then
     ns.ahOpen = false
-    ns.Backend().Reset()
+    ns.Modern.Reset()
     if ns.Hide then ns.Hide() end
+  elseif event == "GET_ITEM_INFO_RECEIVED" then
+    if ns.Refresh then ns.Refresh() end -- the item's name has arrived
   end
 end)

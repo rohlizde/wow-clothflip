@@ -1,12 +1,7 @@
 # ClothFlip
 
-A World of Warcraft Classic (Forever) addon. It finds cloth on the auction house that is worth more than
-it costs, and buys the cheapest such auction with **one press**, in place of choosing it in Auctionator
-and then pressing OK in the pop-up.
-
-An auction is "worth it" when its price per piece is at most the higher of:
-- what one piece fetches at a vendor, raw or made into the best-paying bandage, less a margin (5%), and
-- a resale price you set yourself for that cloth.
+A WoW Forever addon: watch one item on the auction house and buy what is listed under your price, with
+one key press per purchase, in place of choosing the offer in Auctionator and pressing OK in the pop-up.
 
 ## Install
 
@@ -15,33 +10,27 @@ at the character screen.
 
 ## Use
 
-1. Open the auction house. The ClothFlip panel appears on its right (drag it anywhere).
-2. Pick the cloth with `<` `>` (Linen, Wool, Silk, Mageweave, Runecloth).
-3. Press **Scan**, then **Buy** once per deal. Each press buys one auction, cheapest per piece first, and the
-   list is searched again after every buy, so the next press acts on what is listed now. Holding nothing to buy,
-   a press just looks again. If the auction house sells the cloth as one quantity instead of separate stacks, the
-   first press asks for a price and the second confirms it.
-   - "The auction house is busy. Press Buy again." — it takes one request at a time; the game lets a purchase
-     happen only during your press, so it cannot wait in a queue. Press again.
-   - "Cheapest … is X a piece, over your Y" — nothing is cheap enough. Set what you are willing to pay:
-     `/cf resale silk 3s90`.
-   - "not bought: … someone was faster" (red, in the chat) — the money is not counted; the list refreshes.
-4. Bind keys under Esc → Key Bindings → AddOns → ClothFlip ("Scan for cloth deals", "Buy the next cloth
-   deal") to do it from the keyboard.
+1. Open the auction house. The ClothFlip panel appears beside it; drag it anywhere, it stays there.
+2. **Item**: click in the box, then shift-click the item (a result in the auction house, or in your bags).
+   Or `/cf item <shift-click>` in chat.
+3. **Most per piece**: e.g. `2s`, `1s99`, `1g20s`, then Enter. Or `/cf price 1s99`.
+4. **Search** starts watching: it searches, then looks again every 2 seconds. A chime sounds when something is
+   listed under your price. Press again (**Stop**) to stop.
+5. **Buy** buys the cheapest offer under your price:
+   - Cloth and other goods sold as one pooled quantity (price rows, like silk): the first press takes **every
+     piece under your price** and asks the game for the total; the second press confirms it (the game's own
+     "Buy Now" step). If the price moved above yours in between, nothing is bought.
+   - Goods sold as separate stacks: one stack per press; the list refreshes right after, so keep pressing.
+6. Bind keys under Esc → Key Bindings → AddOns → ClothFlip ("Search / stop watching", "Buy the cheapest under
+   my price") and keep pressing Buy.
 
-## Settings (`/cf`)
+What the panel says:
+- "The auction house is busy. Press Buy again." — it takes one request at a time, and the game allows a
+  purchase only during your press, so it cannot wait in a queue.
+- "not bought: … someone was faster" (red, in chat) — nothing was spent; it looks again.
+- Spending is capped per session: `/cf budget 10g` (default 10g), `/cf reset` to start the count again.
 
-| Command | |
-|---|---|
-| `/cf` | the current limit and why, and what you spent |
-| `/cf cloth silk` | which cloth to look for |
-| `/cf resale silk 3s50` | buy silk up to 3s 50c a piece to relist it (`off` to clear) |
-| `/cf budget 10g` | most to spend per session (default 10g); `/cf reset` starts the count again |
-| `/cf margin 5` | how far under the vendor value to buy, in percent |
-| `/cf bandages off` | ignore bandage value (if you can't make them) |
+## Why a press per purchase
 
-## Why one press and not none
-
-The game lets an addon buy an auction only during a key press or a click; that is how Blizzard keeps
-buying in the player's hands, and anything that buys without one is refused by the game (and is against
-the rules). So ClothFlip does all the choosing and checking, and you only press.
+The game lets an addon buy only during a key press or a click; anything that buys without one is refused by the
+game (and is against the rules). ClothFlip does all the searching and checking; you only press.

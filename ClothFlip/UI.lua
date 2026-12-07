@@ -1,20 +1,56 @@
--- A small panel beside the auction house: the cloth, the price limit, Scan, Buy, the status line.
+-- The panel beside the auction house: the item, your price, Search and Buy, and what is listed now.
+-- Drag it anywhere; it stays where you put it.
 local _, ns = ...
 
 local panel
 
 local function button(parent, text, width, onClick)
   local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-  b:SetSize(width, 24)
+  b:SetSize(width, 26)
   b:SetText(text)
   b:SetScript("OnClick", onClick)
   return b
 end
 
+local function label(parent, text, y)
+  local l = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  l:SetPoint("TOPLEFT", 16, y)
+  l:SetText(text)
+  return l
+end
+
+local function box(parent, y, width, onSet)
+  local b = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+  b:SetSize(width, 20)
+  b:SetPoint("TOPLEFT", 22, y)
+  b:SetAutoFocus(false)
+  b:SetScript("OnEnterPressed", function(self)
+    onSet(self:GetText())
+    self:ClearFocus()
+  end)
+  b:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  return b
+end
+
+-- Shift-clicking an item while the Item box has the cursor puts the item there (as it would into chat).
+local function catchLinks()
+  local function take(link)
+    if panel and panel.item:HasFocus() and type(link) == "string" and link:find("item:") then
+      panel.item:SetText(link)
+      if ns.SetItem(link) then panel.item:ClearFocus() end
+    end
+  end
+  for _, name in ipairs({ "ChatEdit_InsertLink", "HandleModifiedItemClick" }) do
+    if _G[name] then hooksecurefunc(name, take) end
+  end
+  if ChatFrameUtil and ChatFrameUtil.InsertLink then hooksecurefunc(ChatFrameUtil, "InsertLink", take) end
+end
+
 local function build()
   panel = CreateFrame("Frame", "ClothFlipPanel", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  panel:SetSize(240, 196)
-  panel:SetFrameStrata("HIGH")
+  panel:SetSize(260, 250)
+  panel:SetFrameStrata("DIALOG") -- above the auction house and profession windows
+  panel:SetClampedToScreen(true)
   if panel.SetBackdrop then
     panel:SetBackdrop({
       bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -27,81 +63,78 @@ local function build()
   panel:SetMovable(true)
   panel:RegisterForDrag("LeftButton")
   panel:SetScript("OnDragStart", panel.StartMoving)
-  panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
+  panel:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local point, _, relativePoint, x, y = self:GetPoint()
+    ClothFlipDB.position = { point, relativePoint, x, y }
+  end)
 
   local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("TOP", 0, -14)
   title:SetText("ClothFlip")
 
-  local previous = button(panel, "<", 24, function()
-    local current = ns.Cloth()
-    for i, cloth in ipairs(ns.CLOTH) do
-      if cloth == current then ClothFlipDB.cloth = ns.CLOTH[(i - 2) % #ns.CLOTH + 1].key end
-    end
-    ns.deals = {}
-    ns.SetStatus("Press Scan.")
-  end)
-  previous:SetPoint("TOPLEFT", 14, -34)
-  local nextOne = button(panel, ">", 24, function()
-    local current = ns.Cloth()
-    for i, cloth in ipairs(ns.CLOTH) do
-      if cloth == current then ClothFlipDB.cloth = ns.CLOTH[i % #ns.CLOTH + 1].key end
-    end
-    ns.deals = {}
-    ns.SetStatus("Press Scan.")
-  end)
-  nextOne:SetPoint("TOPRIGHT", -14, -34)
-  panel.cloth = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  panel.cloth:SetPoint("TOP", 0, -40)
+  label(panel, "Item (click here, then shift-click the item)", -34)
+  panel.item = box(panel, -48, 216, function(text) ns.SetItem(text) end)
 
-  panel.limit = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  panel.limit:SetPoint("TOP", 0, -64)
-  panel.limit:SetWidth(212)
+  label(panel, "Most per piece (e.g. 2s or 1s99)", -74)
+  panel.price = box(panel, -88, 100, function(text) ns.SetTarget(text) end)
 
-  local scan = button(panel, "Scan", 100, function() ClothFlip_Scan() end)
-  scan:SetPoint("TOPLEFT", 14, -92)
-  panel.buy = button(panel, "Buy", 100, function() ClothFlip_BuyNext() end)
-  panel.buy:SetPoint("TOPRIGHT", -14, -92)
+  panel.search = button(panel, "Search", 108, function() ClothFlip_Scan() end)
+  panel.search:SetPoint("TOPLEFT", 16, -116)
+  panel.buy = button(panel, "Buy", 108, function() ClothFlip_BuyNext() end)
+  panel.buy:SetPoint("TOPRIGHT", -16, -116)
 
-  panel.next = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  panel.next:SetPoint("TOP", 0, -122)
-  panel.next:SetWidth(212)
+  panel.listed = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  panel.listed:SetPoint("TOPLEFT", 16, -150)
+  panel.listed:SetWidth(228)
+  panel.listed:SetJustifyH("LEFT")
 
   panel.status = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  panel.status:SetPoint("TOP", 0, -142)
-  panel.status:SetWidth(212)
-  panel.status:SetJustifyH("CENTER")
+  panel.status:SetPoint("TOPLEFT", 16, -200)
+  panel.status:SetWidth(228)
+  panel.status:SetJustifyH("LEFT")
+
+  catchLinks()
+end
+
+local function priceText(copper)
+  if not copper then return "" end
+  local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+  return (g > 0 and g .. "g" or "") .. (s > 0 and s .. "s" or "") .. (c > 0 and c .. "c" or "")
 end
 
 function ns.Refresh()
   if not panel or not panel:IsShown() then return end
-  local limit, reason = ns.Limit()
-  panel.cloth:SetText(ns.Cloth().name)
-  panel.limit:SetText(("Up to %s a piece (%s)\nSpent %s of %s"):format(
-    ns.Money(limit), reason, ns.Money(ns.spent), ns.Money(ClothFlipDB.budget)))
-  local deal = ns.deals[1]
+  if not panel.item:HasFocus() then panel.item:SetText(ns.ItemName() or "") end
+  if not panel.price:HasFocus() then panel.price:SetText(priceText(ClothFlipDB.target)) end
+  panel.search:SetText(ns.Modern.Watching() and "Stop" or "Search")
+  local view, lines = ns.view or {}, {}
+  if view.cheapest then table.insert(lines, "Cheapest now: " .. ns.Money(view.cheapest) .. " a piece") end
+  local deal = view.deals and view.deals[1]
   if deal then
-    panel.next:SetText(("Next: %d for %s (%s each)"):format(deal.count, ns.Money(deal.buyout), ns.Money(deal.unit)))
-  else
-    panel.next:SetText("")
+    table.insert(lines, ("|cff60ff60Under your price: %d piece(s)|r"):format(view.pieces or 0))
+    table.insert(lines, ("Next buy: %d for %s"):format(deal.count, ns.Money(deal.buyout)))
   end
-  panel.buy:Enable() -- a press with nothing to buy looks again, or says why
+  table.insert(lines, ("Spent %s of %s (/cf budget)"):format(ns.Money(ns.spent), ns.Money(ClothFlipDB.budget)))
+  panel.listed:SetText(table.concat(lines, "\n"))
   panel.status:SetText(ns.status)
 end
 
 function ns.Show()
   if not panel then build() end
-  local host = AuctionHouseFrame or AuctionFrame
   panel:ClearAllPoints()
-  if host then
+  local saved = ClothFlipDB.position
+  local host = AuctionHouseFrame or AuctionFrame
+  if saved then
+    panel:SetPoint(saved[1], UIParent, saved[2], saved[3], saved[4])
+  elseif host then
     panel:SetPoint("TOPLEFT", host, "TOPRIGHT", 4, -12)
   else
     panel:SetPoint("CENTER")
   end
   panel:Show()
-  ns.SetStatus("Press Scan.")
-  ns.Print(("ready for %s (new auction house: %s). Press Scan, then Buy."):format(
-    ns.Cloth().name, ns.Backend() == ns.Modern and "yes" or "no"))
+  ns.SetStatus(ClothFlipDB.item and ClothFlipDB.target and "Press Search to start watching."
+    or "Set the item and your price, then press Search.")
 end
 
 function ns.Hide()
