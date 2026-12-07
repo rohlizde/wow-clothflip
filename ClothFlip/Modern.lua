@@ -14,8 +14,8 @@ local _, ns = ...
 local Modern = {}
 ns.Modern = Modern
 
-local REFRESH = 2 -- seconds between searches while watching
-local QUOTE_FRESH = 4 -- seconds a background quote is kept before the list is searched again
+local REFRESH = 1 -- seconds between searches while watching (a busy auction house just makes it wait)
+local QUOTE_FRESH = 1.5 -- seconds a background quote is kept before the list is searched again
 local QUOTE_WAIT = 3 -- seconds to wait for a quote before giving it up
 local prequote, quoteMisses = true, 0
 
@@ -189,12 +189,12 @@ local function bought()
     quote.quantity, ns.ItemName(), ns.Money(quote.total), ns.Money(quote.unit)))
   quote, rows, ns.view, ns.buyLabel = nil, nil, {}, nil
   ns.SetStatus("Bought. Looking again…")
-  later()
+  send() -- at once: the game confirmed it, nothing is in flight any more
 end
 
 local confirms = 0
 local late -- a purchase given up on; counted after all if "You won an auction" comes late
-local ANSWER_WAIT = 5 -- seconds to wait for "You won an auction" before saying nothing came
+local ANSWER_WAIT = 4 -- seconds to wait for "You won an auction" before saying nothing came
 
 function confirm()
   confirms = confirms + 1
@@ -243,6 +243,7 @@ function Modern.Buy()
     return
   end
   if not ready() then return ns.SetStatus("The auction house is busy. Press Buy again.") end
+  if quote and quote.confirming then return ns.SetStatus("Still buying; waiting for the game's answer.") end
   if quote and quote.ready then
     if not affordable({ buyout = quote.total }) then return end
     return confirm()
