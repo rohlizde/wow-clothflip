@@ -9,8 +9,8 @@ local DEFAULTS = {
   item = nil,              -- item id to watch
   target = nil,            -- most to pay per piece, in copper
   budget = 10 * 10000,     -- most to spend per session, in copper
-  refresh = 2,             -- seconds between searches while watching
-  hold = 4,                -- seconds a ready price is kept before checking again
+  refreshMs = 2000,        -- milliseconds between searches while watching
+  holdMs = 4000,           -- milliseconds a ready price is kept before checking again
 }
 
 ns.spent = 0
@@ -81,19 +81,36 @@ function ns.SetTarget(text)
   return true
 end
 
--- The two timings: how often to search, how long a ready price is held. Seconds, decimals allowed.
-local LIMITS = { refresh = { 0.5, 10, "search every" }, hold = { 1, 30, "hold the price" } }
+-- The two timings, in whole milliseconds: how often to search, how long a ready price is held.
+ns.TIMINGS = {
+  refresh = { key = "refreshMs", min = 500, max = 10000, say = "search every" },
+  hold = { key = "holdMs", min = 1000, max = 30000, say = "hold the price" },
+}
 
-function ns.SetTiming(which, text)
-  local limit = LIMITS[which]
-  local seconds = tonumber((tostring(text or ""):gsub(",", ".")))
-  if not seconds then
-    ns.Print(("usage: /cf %s <seconds>, from %s to %s (now %s)."):format(which, limit[1], limit[2], ClothFlipDB[which]))
+-- Returns true when the setting was stored (possibly moved into its range), false when the text was refused.
+-- quiet: while typing, store a valid in-range value and say nothing; anything else waits for the box to be left.
+function ns.SetTiming(which, text, quiet)
+  local limit = ns.TIMINGS[which]
+  local now = ClothFlipDB[limit.key]
+  local clean = tostring(text or ""):gsub("%s", ""):gsub("ms$", "")
+  local ms = clean:match("^%d+$") and tonumber(clean)
+  if quiet then
+    if ms and ms >= limit.min and ms <= limit.max then ClothFlipDB[limit.key] = ms end
+    return
+  end
+  if not ms then
+    ns.Print(("|cffff6060%s:|r \"%s\" is not a whole number of milliseconds. Use %d to %d (now %d)."):format(
+      limit.say, tostring(text), limit.min, limit.max, now))
+    if ns.Refresh then ns.Refresh() end
     return false
   end
-  seconds = math.max(limit[1], math.min(limit[2], seconds))
-  ClothFlipDB[which] = seconds
-  ns.Print(("%s %ss."):format(limit[3], seconds))
+  local kept = math.max(limit.min, math.min(limit.max, ms))
+  ClothFlipDB[limit.key] = kept
+  if kept ~= ms then
+    ns.Print(("%s %d ms (%d is outside %d to %d)."):format(limit.say, kept, ms, limit.min, limit.max))
+  elseif kept ~= now then
+    ns.Print(("%s %d ms."):format(limit.say, kept))
+  end
   if ns.Refresh then ns.Refresh() end
   return true
 end
@@ -165,8 +182,8 @@ local function cmd(input)
     ns.Print(("%s at or under %s a piece. Spent %s of %s."):format(
       ns.ItemName() or "no item", ClothFlipDB.target and ns.Money(ClothFlipDB.target) or "no price",
       ns.Money(ns.spent), ns.Money(ClothFlipDB.budget)))
-    ns.Print(("search every %ss, hold the price %ss."):format(ClothFlipDB.refresh, ClothFlipDB.hold))
-    ns.Print("/cf item <shift-click or id> · /cf price 3s89 · /cf refresh 2 · /cf hold 4 · /cf budget 10g · /cf reset")
+    ns.Print(("search every %d ms, hold the price %d ms."):format(ClothFlipDB.refreshMs, ClothFlipDB.holdMs))
+    ns.Print("/cf item <shift-click or id> · /cf price 3s89 · /cf refresh 2000 · /cf hold 4000 · /cf budget 10g · /cf reset")
   end
   if ns.Refresh then ns.Refresh() end
 end
@@ -182,6 +199,10 @@ events:SetScript("OnEvent", function(_, event, arg)
     for k, v in pairs(DEFAULTS) do
       if ClothFlipDB[k] == nil then ClothFlipDB[k] = v end
     end
+    -- 1.7 kept the timings in seconds.
+    if ClothFlipDB.refresh then ClothFlipDB.refreshMs = math.floor(ClothFlipDB.refresh * 1000 + 0.5) end
+    if ClothFlipDB.hold then ClothFlipDB.holdMs = math.floor(ClothFlipDB.hold * 1000 + 0.5) end
+    ClothFlipDB.refresh, ClothFlipDB.hold = nil, nil
     -- Settings from the cloth-only version are not used any more.
     ClothFlipDB.cloth, ClothFlipDB.resale, ClothFlipDB.margin, ClothFlipDB.bandages = nil, nil, nil, nil
     if ClothFlipDB.item and C_Item and C_Item.RequestLoadItemDataByID then

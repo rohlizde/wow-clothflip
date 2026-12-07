@@ -99,18 +99,36 @@ local function build()
     l:SetPoint("BOTTOMLEFT", x, 22)
     l:SetText(text)
     local b = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
-    b:SetSize(30, 20)
+    b:SetSize(42, 20)
     b:SetPoint("LEFT", l, "RIGHT", 8, 0)
     b:SetAutoFocus(false)
-    b:SetScript("OnEnterPressed", function(self)
-      ns.SetTiming(which, self:GetText())
+    b:SetMaxLetters(5)
+    b.which = which
+    -- Saved as you type (no Enter needed) once the number is in range; checked, and explained in chat if it is
+    -- not, when the box is left (Enter, Tab, a click elsewhere, Search or Buy). Escape undoes the typing.
+    b:SetScript("OnEditFocusGained", function(self) self.before = ClothFlipDB[ns.TIMINGS[self.which].key] end)
+    b:SetScript("OnTextChanged", function(self, typed)
+      if typed then ns.SetTiming(self.which, self:GetText(), true) end
+    end)
+    b:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    b:SetScript("OnTabPressed", function(self) self:ClearFocus() end)
+    b:SetScript("OnEscapePressed", function(self)
+      self.undo = true
       self:ClearFocus()
     end)
-    b:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    b:SetScript("OnEditFocusLost", function(self)
+      if self.undo then
+        self.undo = nil
+        if self.before then ClothFlipDB[ns.TIMINGS[self.which].key] = self.before end
+      else
+        ns.SetTiming(self.which, self:GetText())
+      end
+      ns.Refresh()
+    end)
     return b
   end
-  panel.refresh = timing("Search every (s)", 16, "refresh")
-  panel.hold = timing("Hold price (s)", 140, "hold")
+  panel.refresh = timing("Search (ms)", 16, "refresh")
+  panel.hold = timing("Hold (ms)", 140, "hold")
 
   panel.listed = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   panel.listed:SetPoint("TOPLEFT", 16, -150)
@@ -137,8 +155,8 @@ function ns.Refresh()
   if not panel.price:HasFocus() then panel.price:SetText(priceText(ClothFlipDB.target)) end
   panel.search:SetText(ns.Modern.Watching() and "Stop" or "Search")
   panel.buy:SetText(ns.buyLabel or "Buy")
-  if not panel.refresh:HasFocus() then panel.refresh:SetText(tostring(ClothFlipDB.refresh)) end
-  if not panel.hold:HasFocus() then panel.hold:SetText(tostring(ClothFlipDB.hold)) end
+  if not panel.refresh:HasFocus() then panel.refresh:SetText(tostring(ClothFlipDB.refreshMs)) end
+  if not panel.hold:HasFocus() then panel.hold:SetText(tostring(ClothFlipDB.holdMs)) end
   local view, lines = ns.view or {}, {}
   if view.cheapest then table.insert(lines, "Cheapest now: " .. ns.Money(view.cheapest) .. " a piece") end
   local deal = view.deals and view.deals[1]
@@ -160,6 +178,8 @@ function ns.ApplyBoxes()
   if price ~= "" and ns.ParseMoney(price) ~= ClothFlipDB.target then ns.SetTarget(price) end
   panel.item:ClearFocus()
   panel.price:ClearFocus()
+  panel.refresh:ClearFocus() -- leaving a timing box saves it
+  panel.hold:ClearFocus()
 end
 
 function ns.Show()

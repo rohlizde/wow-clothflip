@@ -18,8 +18,8 @@ ns.Modern = Modern
 -- REFRESH: seconds between searches while watching.
 -- QUOTE_FRESH: seconds a ready price is kept before the list is searched again. Each re-check briefly replaces the
 -- price on the Buy button, and a press in that moment buys nothing, so a short hold makes buying harder.
-local function REFRESH() return ClothFlipDB.refresh or 2 end
-local function QUOTE_FRESH() return ClothFlipDB.hold or 4 end
+local function REFRESH() return (ClothFlipDB.refreshMs or 2000) / 1000 end
+local function QUOTE_FRESH() return (ClothFlipDB.holdMs or 4000) / 1000 end
 local QUOTE_WAIT = 3 -- seconds to wait for a quote before giving it up
 local prequote, quoteMisses = true, 0
 
