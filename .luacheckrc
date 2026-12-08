@@ -16,6 +16,7 @@ files["ClothFlip"] = {
     "RaidWarningFrame", "ChatTypeInfo", "UIErrorsFrame", "ChatFrameUtil", "GameTooltip", "StaticPopup_Show",
     "Settings", "InterfaceOptions_AddCategory", "InterfaceOptionsFrame_OpenToCategory", "YES", "NO",
     "ERR_AUCTION_WON_S", "issecretvalue", "date",
+    "C_AddOns", "GetAddOnMetadata", "UISpecialFrames",
   },
 }
 

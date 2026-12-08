@@ -13,7 +13,9 @@ local DEFAULTS = {
   holdMs = 4000,           -- milliseconds a ready price is kept before checking again
 }
 
-ns.version = "2.1.0"
+-- The version is written once, in ClothFlip.toc.
+local metadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or _G.GetAddOnMetadata
+ns.version = metadata and metadata(addonName, "Version") or "?"
 ns.spent = 0
 ns.status = "Set the item and your price, then press Search."
 
@@ -187,6 +189,8 @@ local function cmd(input)
   elseif word == "profit" then
     ns.SetProfit(rest)
     ns.Print(("profit %d%% on what you pay."):format(ClothFlipDB.profit))
+  elseif word == "changes" or word == "new" then
+    ns.ShowChanges()
   elseif word == "record" then
     ns.ToggleRecording(rest:lower())
   elseif word == "reset" then
@@ -200,6 +204,7 @@ local function cmd(input)
     ns.Print("/cf item <shift-click or id> · /cf price 3s89 · /cf refresh 2000 · /cf hold 4000 · /cf budget 10g · "
       .. "/cf reset")
     ns.Print("/cf reagents: the reagent list and suggested prices · /cf profit 20")
+    ns.Print("/cf changes: what changed in each version")
     ns.Print("/cf record: keep every auction house step, to send me when something goes wrong · /cf record clear")
   end
   if ns.Refresh then ns.Refresh() end
@@ -208,6 +213,7 @@ end
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("AUCTION_HOUSE_SHOW")
+events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("AUCTION_HOUSE_CLOSED")
 pcall(events.RegisterEvent, events, "GET_ITEM_INFO_RECEIVED")
 events:SetScript("OnEvent", function(_, event, arg)
@@ -232,6 +238,8 @@ events:SetScript("OnEvent", function(_, event, arg)
     BINDING_HEADER_CLOTHFLIP = "ClothFlip"
     BINDING_NAME_CLOTHFLIP_BUYNEXT = "Buy the cheapest under my price"
     BINDING_NAME_CLOTHFLIP_SCAN = "Search / stop watching"
+  elseif event == "PLAYER_LOGIN" then
+    C_Timer.After(3, ns.ShowNewChanges) -- once the chat and the world are up
   elseif event == "AUCTION_HOUSE_SHOW" then
     ns.ahOpen = true
     if ns.Show then ns.Show() end

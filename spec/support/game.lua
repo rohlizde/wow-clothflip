@@ -26,7 +26,12 @@ local function newWidget(game)
     IsShown = function(self) return self.shown end,
     IsVisible = function(self) return self.shown end,
     Show = function(self) self.shown = true end,
-    Hide = function(self) self.shown = false end,
+    Hide = function(self)
+      local was = self.shown
+      self.shown = false
+      if was and self.scripts.OnHide then self.scripts.OnHide(self) end
+    end,
+    GetStringHeight = function() return 100 end,
     SetShown = function(self, v) self.shown = not not v end,
     SetScript = function(self, name, fn) self.scripts[name] = fn end,
     GetScript = function(self, name) return self.scripts[name] end,
@@ -62,7 +67,11 @@ function Game.new(options)
   env.time = function() return math.floor(game.now) end
   env.GetMoney = function() return game.money end
   env.C_Timer = { After = function(seconds, fn) table.insert(game.timers, { at = game.now + seconds, fn = fn }) end }
-  env.CreateFrame = function() return newWidget(game) end
+  env.CreateFrame = function(_, name)
+    local frame = newWidget(game)
+    if name then env[name] = frame end -- the game makes a named frame a global
+    return frame
+  end
   env.UIParent = newWidget(game)
   env.DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) table.insert(game.chat, message) end }
   env.hooksecurefunc = function() end
@@ -73,6 +82,14 @@ function Game.new(options)
   env.StaticPopupDialogs = {}
   env.StaticPopup_Show = function() end
   env.UIErrorsFrame = { AddMessage = function() end }
+  env.C_AddOns = {
+    GetAddOnMetadata = function(_, field)
+      for line in io.lines(ROOT .. ADDON .. ".toc") do
+        local value = line:match("^## " .. field .. ":%s*(.-)%s*$")
+        if value then return value end
+      end
+    end,
+  }
   env.C_Item = {
     GetItemNameByID = function(id) return game.names[id] end,
     GetItemInfo = function(id) return game.names[id] end,

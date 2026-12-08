@@ -1,0 +1,121 @@
+-- What changed in each version, newest first. After an update, the first login shows what is new since the version
+-- you last saw, once (/cf changes shows it again). The README's "Changes" section says the same.
+local _, ns = ...
+
+ns.CHANGES = {
+  { version = "2.2.0", lines = {
+    "This window: after an update, what is new shows once. /cf changes shows it again.",
+  } },
+  { version = "2.1.0", lines = {
+    "/cf record keeps every step at the auction house; /cf record again stops. Send it when something goes wrong: "
+      .. "the session is replayed as a test, so the bug cannot come back.",
+  } },
+  { version = "2.0.0", lines = {
+    "Reagents button on the panel: click a reagent and its item and price are set and searching starts.",
+    "Reagent list in Esc > Options > AddOns > ClothFlip (or /cf reagents): your sell price, the market price "
+      .. "seen, the suggested most to pay for your profit after the auction house's 5%, and an optional own maximum.",
+    "/cf profit 20 sets the profit you want, in percent of what you pay.",
+  } },
+  { version = "1.9.0", lines = {
+    "When a press would buy, the panel pulses green, Buy glows and a big BUY NOW line shows what it buys.",
+  } },
+  { version = "1.8.0", lines = {
+    "Search and Hold timings are in milliseconds and saved as you type, no Enter needed.",
+  } },
+}
+
+-- "2.10.1" against "2.9": true when a is newer than b. A missing b is older than everything.
+function ns.Newer(a, b)
+  if not b then return true end
+  local pa, pb = {}, {}
+  for n in tostring(a):gmatch("%d+") do table.insert(pa, tonumber(n)) end
+  for n in tostring(b):gmatch("%d+") do table.insert(pb, tonumber(n)) end
+  for i = 1, math.max(#pa, #pb) do
+    local x, y = pa[i] or 0, pb[i] or 0
+    if x ~= y then return x > y end
+  end
+  return false
+end
+
+-- The versions newer than `seen`, up to the one installed; with nothing seen yet, only the installed one.
+function ns.ChangesSince(seen)
+  local found = {}
+  for _, entry in ipairs(ns.CHANGES) do
+    if not ns.Newer(entry.version, ns.version) and (seen and ns.Newer(entry.version, seen)
+        or not seen and entry.version == ns.version) then
+      table.insert(found, entry)
+    end
+  end
+  return found
+end
+
+local window
+
+local function build()
+  window = CreateFrame("Frame", "ClothFlipChanges", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  window:SetSize(420, 300)
+  window:SetPoint("CENTER", 0, 80)
+  window:SetFrameStrata("DIALOG")
+  window:EnableMouse(true)
+  window:SetMovable(true)
+  window:RegisterForDrag("LeftButton")
+  window:SetScript("OnDragStart", window.StartMoving)
+  window:SetScript("OnDragStop", window.StopMovingOrSizing)
+  if window.SetBackdrop then
+    window:SetBackdrop({
+      bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+      edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+      tile = true, tileSize = 32, edgeSize = 24,
+      insets = { left = 6, right = 6, top = 6, bottom = 6 },
+    })
+  end
+  window.title = window:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  window.title:SetPoint("TOP", 0, -16)
+  local scroll = CreateFrame("ScrollFrame", "ClothFlipChangesScroll", window, "UIPanelScrollFrameTemplate")
+  scroll:SetPoint("TOPLEFT", 18, -44)
+  scroll:SetPoint("BOTTOMRIGHT", -38, 48)
+  local content = CreateFrame("Frame", nil, scroll)
+  content:SetSize(360, 10)
+  scroll:SetScrollChild(content)
+  window.text = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  window.text:SetPoint("TOPLEFT")
+  window.text:SetWidth(360)
+  window.text:SetJustifyH("LEFT")
+  window.text:SetSpacing(3)
+  window.content = content
+  local ok = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+  ok:SetSize(100, 24)
+  ok:SetPoint("BOTTOM", 0, 16)
+  ok:SetText("Got it")
+  ok:SetScript("OnClick", function() window:Hide() end)
+  window:SetScript("OnHide", function() ClothFlipDB.seenVersion = ns.version end)
+  if UISpecialFrames then table.insert(UISpecialFrames, "ClothFlipChanges") end -- Esc closes it
+  window.ok = ok
+end
+
+function ns.ShowChanges(entries)
+  entries = entries or ns.CHANGES
+  if #entries == 0 then return end
+  if not window then build() end
+  local parts = {}
+  for _, entry in ipairs(entries) do
+    table.insert(parts, "|cffffd100" .. entry.version .. "|r")
+    for _, line in ipairs(entry.lines) do table.insert(parts, "  - " .. line) end
+    table.insert(parts, "")
+  end
+  window.title:SetText("ClothFlip " .. ns.version .. " - what's new")
+  window.text:SetText(table.concat(parts, "\n"))
+  window.content:SetHeight((window.text.GetStringHeight and window.text:GetStringHeight() or 200) + 8)
+  window:Show()
+end
+
+-- At login, once per new version.
+function ns.ShowNewChanges()
+  if not ns.Newer(ns.version, ClothFlipDB.seenVersion) then return end
+  local entries = ns.ChangesSince(ClothFlipDB.seenVersion)
+  if #entries == 0 then
+    ClothFlipDB.seenVersion = ns.version
+    return
+  end
+  ns.ShowChanges(entries)
+end

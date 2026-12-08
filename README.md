@@ -74,6 +74,21 @@ when you leave the box, and Escape undoes the typing.
 The game lets an addon buy only during a key press or a click; anything that buys without one is refused by the
 game (and is against the rules). ClothFlip does all the searching and checking; you only press.
 
+## Changes
+
+After an update, the first login shows what is new since the version you last saw, once. `/cf changes` shows
+every version's notes again.
+
+- **2.2** This window.
+- **2.1** `/cf record` keeps every step at the auction house, to send when something goes wrong; the session is
+  replayed as a test so the bug cannot come back.
+- **2.0** The reagent list with suggested prices (settings page), and the Reagents button: one click sets the
+  item and price and starts searching. `/cf profit`.
+- **1.9** Unmistakable when a press would buy: green pulse, glowing Buy, BUY NOW line.
+- **1.8** Timings in milliseconds, saved as you type.
+- **1.0 to 1.7** Any item under your price, one press per purchase; purchases counted only when the game
+  confirms them; a price that moves during the buy but stays under yours is bought.
+
 ## When something goes wrong: record it
 
 Type `/cf record` before you start, use ClothFlip as usual, and `/cf record` again when it has gone wrong.
