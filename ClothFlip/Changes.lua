@@ -3,6 +3,9 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.3.9", lines = {
+    "The gold coin is gone from the sell button.",
+  } },
   { version = "2.3.8", lines = {
     "With nothing to sell, the sell button is greyed like the junk pouch, no longer also faded, so its raised "
       .. "edge stays as crisp as the pouch's.",

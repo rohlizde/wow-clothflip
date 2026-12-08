@@ -76,7 +76,7 @@ game (and is against the rules). ClothFlip does all the searching and checking; 
 
 ## Selling to vendors
 
-At any vendor, a square icon with a **gold coin** in its corner sits inside its window, just left of the game's junk pouch (and left of the
+At any vendor, a square icon framed like the game's junk pouch sits inside its window, just left of the game's junk pouch (and left of the
 repair buttons at a vendor who repairs). The number on it is how many pieces from your sell list are in your
 bags (it grows as you craft), and with one kind of item it shows that item's icon; it is grey when there are none. Hover it for the items and what the vendor pays; click to sell them;
 right-click to edit the list.
@@ -96,6 +96,7 @@ right-click to edit the list.
 After an update, the first login shows what is new since the version you last saw, once. `/cf changes` shows
 every version's notes again.
 
+- **2.3.9** The gold coin is gone.
 - **2.3.8** Greyed like the pouch when empty, not faded.
 - **2.3.7** The sell button's glow shows only on hover.
 - **2.3.6** The sell button copies the junk pouch's own frame; `/cf look` describes it.

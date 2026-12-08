@@ -343,12 +343,6 @@ local function buildButton()
   count:Show()
   button.icon, button.count = icon, count
   button.icon:SetTexture(ICON)
-  local width, height = button:GetSize()
-  -- A gold coin in the top-left corner: this button turns the items into gold.
-  button.coin = button:CreateTexture(nil, "OVERLAY", nil, 2)
-  button.coin:SetSize(math.floor(width * 0.42), math.floor(height * 0.42))
-  button.coin:SetPoint("TOPLEFT", -3, 3)
-  button.coin:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
   button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   button:SetScript("OnClick", function(_, which)
     if which == "RightButton" then return ns.OpenSellSettings() end
@@ -423,7 +417,6 @@ function ns.RefreshSellButton()
   local itemIcon = kinds == 1 and ((C_Item and C_Item.GetItemIconByID) or _G.GetItemIcon)
   button.icon:SetTexture(itemIcon and itemIcon(only) or ICON)
   button.icon:SetDesaturated(not any)
-  button.coin:SetDesaturated(not any)
   -- Grey, but still clickable for the right-click to the list.
   button.empty = not any
 end
