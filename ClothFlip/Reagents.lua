@@ -134,6 +134,7 @@ function ns.FlipReagent(index)
   if ns.Modern.Watching() then ns.Modern.Toggle() end
   if not ns.SetItem(tostring(r.item)) then return end
   ClothFlipDB.target = price
+  ns.Record("set", "target", price)
   ns.Modern.Recheck()
   if ns.Refresh then ns.Refresh() end -- the boxes show the new item and price before Search reads them
   ns.Print(("%s: buying at or under %s (sell %s, profit %d%%)."):format(ns.ItemName(r.item), ns.Money(price),

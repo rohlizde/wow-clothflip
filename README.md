@@ -6,7 +6,7 @@ one key press per purchase, in place of choosing the offer in Auctionator and pr
 ## Install
 
 Copy the `ClothFlip` folder into `/Applications/World of Warcraft/_forever_/Interface/AddOns/` and enable it
-at the character screen.
+at the character screen. (For development, `make link` points that folder at this repository instead.)
 
 ## Use
 
@@ -73,3 +73,32 @@ when you leave the box, and Escape undoes the typing.
 
 The game lets an addon buy only during a key press or a click; anything that buys without one is refused by the
 game (and is against the rules). ClothFlip does all the searching and checking; you only press.
+
+## When something goes wrong: record it
+
+Type `/cf record` before you start, use ClothFlip as usual, and `/cf record` again when it has gone wrong.
+ClothFlip keeps your presses, what it asked the auction house, what the auction house answered (the listings
+and prices), and what it told you, nothing else. `/reload` or log out to save it, then say so: the recording
+becomes a test that replays exactly that session, so the bug, once fixed, cannot come back. The last five
+recordings are kept; `/cf record clear` removes them.
+
+## Development
+
+Everything runs on the Mac with LuaJIT, which is Lua 5.1 like the game.
+
+```
+make setup   # once: luajit, luarocks, then busted and luacheck into .rocks/
+make link    # the game loads the addon from this repository; after an edit, /reload in the game
+make check   # luacheck, then every test
+make traces  # copy new /cf record sessions from the game's saved settings into spec/traces/
+```
+
+- `spec/support/game.lua` is a stand-in for the game: it loads the addon in the `.toc`'s order, with a clock
+  and timers, frames and events, a fake auction house whose listings a test sets, the chat and your money.
+  `spec/buying_spec.lua` drives whole flows through it, one test per bug met in the game.
+- `spec/replay_spec.lua` replays every file in `spec/traces/` against the addon as it is now. Each must replay
+  without an error, never say "bought" more often than the game confirmed a purchase, and stay within the budget.
+  To turn a recording into a test of the fix, add to it, for example,
+  `expect = { bought = 1, spent = 2160, said = { "moved to" }, never = { "not bought" } }`.
+- Windows and layout cannot be checked here; that last step is in the game (`/reload`, BugSack for errors,
+  `/fstack` to name the frame under the mouse).

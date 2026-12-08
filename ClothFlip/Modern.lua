@@ -28,6 +28,12 @@ local rows = nil -- the last answer: { kind = "item" | "commodity", ... }
 local buying = {} -- auctionID → deal, until the auction house answers
 ns.view = {}      -- what the panel shows: cheapest, deals, pieces
 
+-- Every request to the auction house goes through here, so /cf record keeps it.
+local function ah(name, ...)
+  ns.Record("call", name, ...)
+  return C_AuctionHouse[name](...)
+end
+
 local function ready()
   return not C_AuctionHouse.IsThrottledMessageSystemReady or C_AuctionHouse.IsThrottledMessageSystemReady()
 end
@@ -37,7 +43,7 @@ local function chime()
 end
 
 local function dropQuote()
-  if quote and C_AuctionHouse.CancelCommoditiesPurchase then C_AuctionHouse.CancelCommoditiesPurchase() end
+  if quote and C_AuctionHouse.CancelCommoditiesPurchase then ah("CancelCommoditiesPurchase") end
   quote, ns.buyLabel = nil, nil
 end
 
@@ -97,7 +103,7 @@ function send()
   local mine = sent
   asked = mine
   ns.Trace("send: searching item " .. ClothFlipDB.item)
-  C_AuctionHouse.SendSearchQuery(C_AuctionHouse.MakeItemKey(ClothFlipDB.item), {}, true)
+  ah("SendSearchQuery", C_AuctionHouse.MakeItemKey(ClothFlipDB.item), {}, true)
   C_Timer.After(5, function()
     if asked == mine and watching then -- no answer; say so once, and try again
       asked = nil
@@ -139,7 +145,7 @@ function Modern.Recheck()
       -- Ask the price now, so one press buys.
       quote = { itemId = ClothFlipDB.item, quantity = deal.count, background = true, at = GetTime() }
       ns.Trace("quote: asking the price of " .. deal.count)
-      C_AuctionHouse.StartCommoditiesPurchase(ClothFlipDB.item, deal.count)
+      ah("StartCommoditiesPurchase", ClothFlipDB.item, deal.count)
       return ns.SetStatus(("Under your price: %d. Getting the price…"):format(deal.count))
     end
     ns.SetStatus("Under your price now. Press Buy.")
@@ -223,7 +229,7 @@ function confirm()
   quote.confirming = true
   ns.buyLabel = "Buying…"
   ns.SetStatus(("Buying %d for %s…"):format(quote.quantity, ns.Money(quote.total)))
-  C_AuctionHouse.ConfirmCommoditiesPurchase(quote.itemId, quote.quantity)
+  ah("ConfirmCommoditiesPurchase", quote.itemId, quote.quantity)
   -- A purchase counts only when the game says it went through (a purchase event, or "You won an auction").
   C_Timer.After(ANSWER_WAIT, function()
     if confirms ~= mine or not (quote and quote.confirming) then return end
@@ -275,13 +281,13 @@ function Modern.Buy()
   if not affordable(deal) then return end
   if deal.commodity then
     quote = { itemId = ClothFlipDB.item, quantity = deal.count, at = GetTime() }
-    C_AuctionHouse.StartCommoditiesPurchase(ClothFlipDB.item, deal.count)
+    ah("StartCommoditiesPurchase", ClothFlipDB.item, deal.count)
     return ns.SetStatus(("Asking the price of %d…"):format(deal.count))
   end
   table.remove(ns.view.deals, 1)
   buying[deal.auctionID] = deal
   ns.spent = ns.spent + deal.buyout -- given back if the purchase fails
-  C_AuctionHouse.PlaceBid(deal.auctionID, deal.buyout)
+  ah("PlaceBid", deal.auctionID, deal.buyout)
   ns.SetStatus(("Buying %d for %s (%s each)…"):format(deal.count, ns.Money(deal.buyout), ns.Money(deal.unit)))
   -- Counted when the game says "You won an auction"; with no word, it is given back.
   C_Timer.After(ANSWER_WAIT, function()

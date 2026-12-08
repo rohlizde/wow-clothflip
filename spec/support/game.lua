@@ -35,6 +35,7 @@ local function newWidget(game)
       game.listeners[self] = true
     end,
     UnregisterEvent = function(self, event) self.events[event] = nil end,
+    UnregisterAllEvents = function(self) self.events = {} end,
     GetPoint = function() return "CENTER", nil, "CENTER", 0, 0 end,
     GetID = function() return 1 end,
     Click = function(self) if self.scripts.OnClick then self.scripts.OnClick(self, "LeftButton") end end,

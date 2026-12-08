@@ -13,11 +13,13 @@ local DEFAULTS = {
   holdMs = 4000,           -- milliseconds a ready price is kept before checking again
 }
 
+ns.version = "2.1.0"
 ns.spent = 0
 ns.status = "Set the item and your price, then press Search."
 
 function ns.Print(message)
   DEFAULT_CHAT_FRAME:AddMessage("|cff8fd6ffClothFlip|r " .. message)
+  if ns.Record then ns.Record("said", message) end
 end
 
 -- Copper as gold/silver/copper. The name of the game's own formatter differs between clients; plain text otherwise.
@@ -62,6 +64,7 @@ function ns.SetItem(text)
   end
   if ClothFlipDB.item ~= id then
     ClothFlipDB.item = id
+    ns.Record("set", "item", id, ns.ItemName(id))
     if ns.Modern then ns.Modern.Reset() end
   end
   if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
@@ -76,6 +79,7 @@ function ns.SetTarget(text)
     return false
   end
   ClothFlipDB.target = copper
+  ns.Record("set", "target", copper)
   ns.SetStatus("Buying at or under " .. ns.Money(copper) .. " a piece.")
   if ns.Modern then ns.Modern.Recheck() end
   return true
@@ -138,6 +142,7 @@ end
 -- Button 1 / its key: start watching the item (search, then refresh every few seconds), or stop.
 function ClothFlip_Scan()
   if not ns.ahOpen then return ns.Print("open the auction house first.") end
+  ns.Record("press", "search")
   guarded("Search", function()
     if ns.ApplyBoxes then ns.ApplyBoxes() end
     ns.Modern.Toggle()
@@ -147,6 +152,7 @@ end
 -- Button 2 / its key: buy the cheapest offer under the price, then refresh.
 function ClothFlip_BuyNext()
   if not ns.ahOpen then return ns.Print("open the auction house first.") end
+  ns.Record("press", "buy")
   guarded("Buy", function()
     if ns.ApplyBoxes then ns.ApplyBoxes() end
     ns.Modern.Buy()
@@ -166,6 +172,7 @@ local function cmd(input)
     local copper = ns.ParseMoney(rest)
     if not copper then return ns.Print("usage: /cf budget 10g") end
     ClothFlipDB.budget = copper
+    ns.Record("set", "budget", copper)
     ns.Print("session budget " .. ns.Money(copper) .. ", spent so far " .. ns.Money(ns.spent) .. ".")
   elseif word == "debug" then
     ClothFlipDB.debug = not ClothFlipDB.debug
@@ -180,6 +187,8 @@ local function cmd(input)
   elseif word == "profit" then
     ns.SetProfit(rest)
     ns.Print(("profit %d%% on what you pay."):format(ClothFlipDB.profit))
+  elseif word == "record" then
+    ns.ToggleRecording(rest:lower())
   elseif word == "reset" then
     ns.spent = 0
     ns.Print("spending this session reset to 0.")
@@ -191,6 +200,7 @@ local function cmd(input)
     ns.Print("/cf item <shift-click or id> · /cf price 3s89 · /cf refresh 2000 · /cf hold 4000 · /cf budget 10g · "
       .. "/cf reset")
     ns.Print("/cf reagents: the reagent list and suggested prices · /cf profit 20")
+    ns.Print("/cf record: keep every auction house step, to send me when something goes wrong · /cf record clear")
   end
   if ns.Refresh then ns.Refresh() end
 end

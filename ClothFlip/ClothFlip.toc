@@ -2,11 +2,12 @@
 ## Title: ClothFlip
 ## Notes: Watches one item on the auction house and buys the cheapest offer under your price, one key press per purchase.
 ## Author: owner
-## Version: 2.0.0
+## Version: 2.1.0
 ## SavedVariables: ClothFlipDB
 
 Deals.lua
 Core.lua
+Recorder.lua
 Modern.lua
 Reagents.lua
 UI.lua
