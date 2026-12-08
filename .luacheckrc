@@ -17,6 +17,7 @@ files["ClothFlip"] = {
     "Settings", "InterfaceOptions_AddCategory", "InterfaceOptionsFrame_OpenToCategory", "YES", "NO",
     "ERR_AUCTION_WON_S", "issecretvalue", "date",
     "C_AddOns", "GetAddOnMetadata", "UISpecialFrames",
+    "MerchantFrame", "C_Container", "NUM_BAG_SLOTS", "GetContainerItemInfo", "GetContainerNumSlots",
   },
 }
 

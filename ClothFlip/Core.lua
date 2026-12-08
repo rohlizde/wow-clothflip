@@ -189,6 +189,8 @@ local function cmd(input)
   elseif word == "profit" then
     ns.SetProfit(rest)
     ns.Print(("profit %d%% on what you pay."):format(ClothFlipDB.profit))
+  elseif word == "sell" then
+    if rest:lower() == "now" then ns.SellNow(false) else ns.OpenSellSettings() end
   elseif word == "changes" or word == "new" then
     ns.ShowChanges()
   elseif word == "record" then
@@ -204,6 +206,7 @@ local function cmd(input)
     ns.Print("/cf item <shift-click or id> · /cf price 3s89 · /cf refresh 2000 · /cf hold 4000 · /cf budget 10g · "
       .. "/cf reset")
     ns.Print("/cf reagents: the reagent list and suggested prices · /cf profit 20")
+    ns.Print("/cf sell: the sell list for vendors · /cf sell now: sell it at an open vendor")
     ns.Print("/cf changes: what changed in each version")
     ns.Print("/cf record: keep every auction house step, to send me when something goes wrong · /cf record clear")
   end
@@ -232,7 +235,9 @@ events:SetScript("OnEvent", function(_, event, arg)
       C_Item.RequestLoadItemDataByID(ClothFlipDB.item)
     end
     ns.ReagentDefaults()
+    ns.SellDefaults()
     ns.BuildSettings()
+    ns.BuildSellSettings()
     SLASH_CLOTHFLIP1, SLASH_CLOTHFLIP2 = "/clothflip", "/cf"
     SlashCmdList.CLOTHFLIP = cmd
     BINDING_HEADER_CLOTHFLIP = "ClothFlip"

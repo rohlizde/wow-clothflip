@@ -74,11 +74,28 @@ when you leave the box, and Escape undoes the typing.
 The game lets an addon buy only during a key press or a click; anything that buys without one is refused by the
 game (and is against the rules). ClothFlip does all the searching and checking; you only press.
 
+## Selling to vendors
+
+At any vendor, a **Sell list** button appears beside its window, showing what the vendor pays for everything on
+your sell list that is in your bags. Hover it for the items and amounts; click to sell them; right-click to edit
+the list.
+
+- **Auto** items are sold on their own as soon as a vendor's window opens: Heavy Silk Bandage starts on the list
+  as Auto.
+- **Keep** holds back that many pieces of an item. Whole stacks are sold, biggest first, so what stays is as
+  close to Keep as your stacks allow.
+- The list: Esc → Options → AddOns → ClothFlip → **Selling**, or `/cf sell`. Add an item by shift-clicking it into
+  the Add box or typing its id. `/cf sell now` sells the list at an open vendor.
+- Safe by design: the game sells an item only while a vendor's window is open (otherwise the same action uses it),
+  so each sale checks that the window is still open and the bag slot still holds that item, and selling stops
+  the moment the window closes. Items a vendor will not buy are never touched.
+
 ## Changes
 
 After an update, the first login shows what is new since the version you last saw, once. `/cf changes` shows
 every version's notes again.
 
+- **2.3** Selling to vendors: the Sell list button, Auto and Keep, and the Selling settings page.
 - **2.2** This window.
 - **2.1** `/cf record` keeps every step at the auction house, to send when something goes wrong; the session is
   replayed as a test so the bug cannot come back.

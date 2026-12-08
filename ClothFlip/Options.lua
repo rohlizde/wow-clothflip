@@ -230,6 +230,7 @@ local function build()
   if Settings and Settings.RegisterCanvasLayoutCategory then
     category = Settings.RegisterCanvasLayoutCategory(page, "ClothFlip")
     Settings.RegisterAddOnCategory(category)
+    ns.settingsCategory = category
   elseif InterfaceOptions_AddCategory then
     InterfaceOptions_AddCategory(page)
   end

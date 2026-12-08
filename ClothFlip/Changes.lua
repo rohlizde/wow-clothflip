@@ -3,6 +3,13 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.3.0", lines = {
+    "Selling to vendors: a \"Sell list\" button beside a vendor's window sells the items on your sell list "
+      .. "(hover it to see what and for how much; right-click to edit the list).",
+    "Auto items sell on their own as soon as a vendor's window opens. Heavy Silk Bandage starts on the list as Auto.",
+    "Keep holds back that many pieces of an item. The list is in Esc > Options > AddOns > ClothFlip > Selling, "
+      .. "or /cf sell.",
+  } },
   { version = "2.2.0", lines = {
     "This window: after an update, what is new shows once. /cf changes shows it again.",
   } },

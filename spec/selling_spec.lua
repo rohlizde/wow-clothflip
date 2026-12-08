@@ -1,0 +1,95 @@
+-- Selling to vendors (2.3): the sell list, Auto and Keep, the button, and never using an item by mistake.
+local Game = require("support.game")
+
+local BANDAGE, SILK, LINEN = 6451, 4306, 2589
+
+local function shop(options)
+  local game = Game.new({ ah = false, db = options and options.db,
+    names = { [BANDAGE] = "Heavy Silk Bandage", [SILK] = "Silk Cloth", [LINEN] = "Linen Cloth" },
+    vendor = { [BANDAGE] = 100, [SILK] = 38, [LINEN] = 13 } })
+  return game
+end
+
+describe("Selling to vendors", function()
+  it("starts with Heavy Silk Bandage on the list, sold on its own", function()
+    local game = shop()
+    assert.are.same({ { item = BANDAGE, auto = true, keep = 0 } }, game.db.sell)
+  end)
+
+  it("sells the Auto items on their own when a vendor's window opens, and nothing else", function()
+    local game = shop()
+    game:put(0, 1, BANDAGE, 20)
+    game:put(0, 2, BANDAGE, 7)
+    game:put(1, 1, SILK, 10)
+    local before = game.money
+    game:openVendor()
+    game:advance(2)
+    assert.are.equal(2, #game:calls_of("sold"))
+    assert.are.equal(before + 27 * 100, game.money)
+    assert.are.equal(SILK, game.bags[1][1].item, "silk is not on the list")
+    assert.are.equal(1, #game:said("sold 2 stack"))
+  end)
+
+  it("the button sells every listed item, Auto or not, and keeps what Keep says", function()
+    local game = shop({ db = { sell = { { item = SILK, auto = false, keep = 5 }, { item = LINEN, auto = false } } } })
+    game:put(0, 1, SILK, 5)
+    game:put(0, 2, SILK, 20)
+    game:put(0, 3, LINEN, 4)
+    game:openVendor()
+    game:advance(1)
+    assert.are.equal(0, #game:calls_of("sold"), "nothing is Auto")
+    game.env.ClothFlipSellButton.scripts.OnClick(game.env.ClothFlipSellButton, "LeftButton")
+    game:advance(2)
+    assert.are.equal(5, game.bags[0][1].count, "5 silk kept")
+    assert.is_nil(game.bags[0][2])
+    assert.is_nil(game.bags[0][3])
+  end)
+
+  it("stops the moment the vendor's window closes, and never uses an item", function()
+    local game = shop()
+    for slot = 1, 6 do game:put(0, slot, BANDAGE, 20) end
+    game:openVendor()
+    game:advance(0.55) -- a couple sold
+    game:closeVendor()
+    game:advance(3)
+    assert.are.same({}, game.used, "a bandage used on you instead of sold")
+    local sold = #game:calls_of("sold")
+    assert.is_true(sold > 0 and sold < 6)
+    assert.are.equal(1, #game:said("window closed"))
+  end)
+
+  it("leaves a stack alone when it changed between planning and selling", function()
+    local game = shop({ db = { sell = { { item = SILK, auto = false } } } })
+    game:put(0, 1, SILK, 10)
+    game:put(0, 2, SILK, 10)
+    game:openVendor()
+    game.ns.SellNow(false)
+    game:put(0, 2, LINEN, 3) -- moved: another item is in that slot now
+    game:advance(2)
+    assert.are.equal(1, #game:calls_of("sold"))
+    assert.are.equal(LINEN, game.bags[0][2].item)
+  end)
+
+  it("will not sell without a vendor's window", function()
+    local game = shop()
+    game:put(0, 1, BANDAGE, 20)
+    game:slash("sell now")
+    game:advance(2)
+    assert.are.same({}, game.used)
+    assert.are.equal(1, #game:said("open a vendor"))
+  end)
+
+  it("edits the list: add once, Auto, Keep refused unless a whole number, remove", function()
+    local game = shop()
+    local ns = game.ns
+    assert.is_true(ns.AddSellItem(tostring(SILK)))
+    assert.is_false(ns.AddSellItem("item:" .. SILK))
+    ns.SetSellAuto(2, true)
+    assert.is_true(game.db.sell[2].auto)
+    assert.is_false(ns.SetSellKeep(2, "ten"))
+    assert.is_true(ns.SetSellKeep(2, "10"))
+    assert.are.equal(10, game.db.sell[2].keep)
+    ns.RemoveSellItem(2)
+    assert.are.equal(1, #game.db.sell)
+  end)
+end)

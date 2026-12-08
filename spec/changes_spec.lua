@@ -20,9 +20,13 @@ describe("What's new", function()
 
   it("shows what is new since the version last seen, once, after login", function()
     local game = Game.new({ db = { seenVersion = "1.9.0" } })
-    local shown = game.ns.ChangesSince("1.9.0")
-    assert.are.same({ "2.2.0", "2.1.0", "2.0.0" }, { shown[1].version, shown[2].version, shown[3].version })
-    assert.are.equal(3, #shown)
+    local shown, expected = {}, {}
+    for _, entry in ipairs(game.ns.ChangesSince("1.9.0")) do table.insert(shown, entry.version) end
+    for _, entry in ipairs(game.ns.CHANGES) do
+      if game.ns.Newer(entry.version, "1.9.0") then table.insert(expected, entry.version) end
+    end
+    assert.are.same(expected, shown)
+    assert.are.equal("2.0.0", shown[#shown])
     local opened = {}
     game.ns.ShowChanges = function(entries) table.insert(opened, entries) end
     game:fire("PLAYER_LOGIN")

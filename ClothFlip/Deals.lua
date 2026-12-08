@@ -82,4 +82,40 @@ function ns.ProfitPerPiece(buy, sell)
   return math.floor(sell * (1 - ns.AH_CUT) - buy)
 end
 
+-- Which bag stacks to sell: every listed item, keeping `keep` pieces of it (whole stacks only: the biggest go first,
+-- so what stays is as close to `keep` as the stacks allow).
+-- stacks: { { bag, slot, item, count, noValue } }; rules: item id → { keep = n }.
+-- Items the vendor will not buy (noValue) are never in the plan.
+function ns.SellPlan(stacks, rules)
+  local byItem = {}
+  for _, s in ipairs(stacks) do
+    if rules[s.item] and not s.noValue and s.count and s.count > 0 then
+      byItem[s.item] = byItem[s.item] or {}
+      table.insert(byItem[s.item], s)
+    end
+  end
+  local plan = {}
+  for item, list in pairs(byItem) do
+    local total = 0
+    for _, s in ipairs(list) do total = total + s.count end
+    local keep = rules[item].keep or 0
+    table.sort(list, function(a, b)
+      if a.count ~= b.count then return a.count > b.count end
+      if a.bag ~= b.bag then return a.bag < b.bag end
+      return a.slot < b.slot
+    end)
+    for _, s in ipairs(list) do
+      if total - s.count >= keep then
+        table.insert(plan, s)
+        total = total - s.count
+      end
+    end
+  end
+  table.sort(plan, function(a, b)
+    if a.bag ~= b.bag then return a.bag < b.bag end
+    return a.slot < b.slot
+  end)
+  return plan
+end
+
 return ns

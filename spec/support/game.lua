@@ -32,6 +32,10 @@ local function newWidget(game)
       if was and self.scripts.OnHide then self.scripts.OnHide(self) end
     end,
     GetStringHeight = function() return 100 end,
+    SetChecked = function(self, v) self.checked = not not v end,
+    GetChecked = function(self) return self.checked end,
+    Enable = function(self) self.enabled = true end,
+    Disable = function(self) self.enabled = false end,
     SetShown = function(self, v) self.shown = not not v end,
     SetScript = function(self, name, fn) self.scripts[name] = fn end,
     GetScript = function(self, name) return self.scripts[name] end,
@@ -58,6 +62,7 @@ function Game.new(options)
   local game = setmetatable({
     now = options.now or 100, timers = {}, listeners = {}, chat = {}, calls = {}, money = options.money or 1000000,
     ready = true, commodity = {}, items = {}, names = options.names or {}, db = options.db,
+    bags = {}, vendor = options.vendor or {}, used = {},
   }, Game)
   local env = setmetatable({}, { __index = _G })
   env._G = env
@@ -92,9 +97,37 @@ function Game.new(options)
   }
   env.C_Item = {
     GetItemNameByID = function(id) return game.names[id] end,
-    GetItemInfo = function(id) return game.names[id] end,
+    GetItemInfo = function(id)
+      return game.names[id], nil, nil, nil, nil, nil, nil, nil, nil, nil, game.vendor[id]
+    end,
     GetItemInfoInstant = function(text) return tonumber(text) end,
     RequestLoadItemDataByID = function() end,
+  }
+
+  -- Bags 0 to 4; game.bags[bag][slot] = { item, count }. Using an item sells it only while a vendor's window is
+  -- open; otherwise the item is used (game.used), which ClothFlip must never cause.
+  env.NUM_BAG_SLOTS = 4
+  env.MerchantFrame = newWidget(game)
+  env.MerchantFrame.shown = false
+  env.GameTooltip = newWidget(game)
+  env.C_Container = {
+    GetContainerNumSlots = function(bag) return game.bags[bag] and 16 or 0 end,
+    GetContainerItemInfo = function(bag, slot)
+      local s = game.bags[bag] and game.bags[bag][slot]
+      if not s then return nil end
+      return { itemID = s.item, stackCount = s.count, isLocked = false, hasNoValue = (game.vendor[s.item] or 0) == 0 }
+    end,
+    UseContainerItem = function(bag, slot)
+      local s = game.bags[bag] and game.bags[bag][slot]
+      if not s then return end
+      if env.MerchantFrame.shown then
+        game.money = game.money + s.count * (game.vendor[s.item] or 0)
+        game.bags[bag][slot] = nil
+        table.insert(game.calls, { name = "sold", at = game.now, args = { s.item, s.count } })
+      else
+        table.insert(game.used, s.item)
+      end
+    end,
   }
 
   local function call(name)
@@ -197,6 +230,21 @@ function Game:said(pattern)
     if line:find(pattern) then table.insert(found, line) end
   end
   return found
+end
+
+function Game:put(bag, slot, item, count)
+  self.bags[bag] = self.bags[bag] or {}
+  self.bags[bag][slot] = { item = item, count = count }
+end
+
+function Game:openVendor()
+  self.env.MerchantFrame.shown = true
+  self:fire("MERCHANT_SHOW")
+end
+
+function Game:closeVendor()
+  self.env.MerchantFrame.shown = false
+  self:fire("MERCHANT_CLOSED")
 end
 
 function Game:slash(text)

@@ -39,6 +39,26 @@ describe("Deals", function()
     assert.are.same({ 12, 1240, 100 }, { ns.CommodityQuantity(rows, 150, 1250) })
   end)
 
+  it("plans what to sell at the vendor: listed items only, keeping some, never what the vendor will not buy", function()
+    local stacks = {
+      { bag = 0, slot = 1, item = 6451, count = 20 },
+      { bag = 0, slot = 2, item = 6451, count = 5 },
+      { bag = 1, slot = 1, item = 6451, count = 20 },
+      { bag = 1, slot = 2, item = 4306, count = 10 },                  -- not on the list
+      { bag = 1, slot = 3, item = 9999, count = 1, noValue = true },   -- the vendor pays nothing
+    }
+    local all = ns.SellPlan(stacks, { [6451] = {}, [9999] = {} })
+    assert.are.same({ "0:1", "0:2", "1:1" }, (function()
+      local out = {}
+      for _, s in ipairs(all) do table.insert(out, s.bag .. ":" .. s.slot) end
+      return out
+    end)())
+    local keeping = ns.SellPlan(stacks, { [6451] = { keep = 20 } })
+    assert.are.equal(2, #keeping, "one stack of 20 and the 5 go; 20 stay")
+    assert.are.equal(25, keeping[1].count + keeping[2].count)
+    assert.are.same({}, ns.SellPlan(stacks, { [6451] = { keep = 100 } }))
+  end)
+
   it("suggests the most to pay so a flip leaves the profit after the auction house's 5%", function()
     assert.are.equal(158, ns.SuggestedBuy(200, 20))           -- 200 × 0.95 ÷ 1.2
     assert.is_true(ns.ProfitPerPiece(158, 200) >= 158 * 0.2)
