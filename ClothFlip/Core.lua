@@ -188,7 +188,8 @@ local function cmd(input)
       ns.ItemName() or "no item", ClothFlipDB.target and ns.Money(ClothFlipDB.target) or "no price",
       ns.Money(ns.spent), ns.Money(ClothFlipDB.budget)))
     ns.Print(("search every %d ms, hold the price %d ms."):format(ClothFlipDB.refreshMs, ClothFlipDB.holdMs))
-    ns.Print("/cf item <shift-click or id> · /cf price 3s89 · /cf refresh 2000 · /cf hold 4000 · /cf budget 10g · /cf reset")
+    ns.Print("/cf item <shift-click or id> · /cf price 3s89 · /cf refresh 2000 · /cf hold 4000 · /cf budget 10g · "
+      .. "/cf reset")
     ns.Print("/cf reagents: the reagent list and suggested prices · /cf profit 20")
   end
   if ns.Refresh then ns.Refresh() end

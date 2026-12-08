@@ -122,7 +122,8 @@ function Modern.Recheck()
     local money = math.min(ns.Left(), GetMoney())
     local quantity, total, cheapest = ns.CommodityQuantity(rows.list, target, money)
     view.cheapest = cheapest
-    view.deals = quantity > 0 and { { commodity = true, count = quantity, buyout = total, unit = total / quantity } } or {}
+    view.deals = quantity > 0
+      and { { commodity = true, count = quantity, buyout = total, unit = total / quantity } } or {}
     view.pieces = quantity
   else
     local deals, cheapest = ns.ItemDeals(rows.list, target)
@@ -403,7 +404,8 @@ if C_AuctionHouse and C_AuctionHouse.SendSearchQuery then
   for _, event in ipairs({ "COMMODITY_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_UPDATED", "COMMODITY_PRICE_UPDATED",
       "COMMODITY_PRICE_UNAVAILABLE", "COMMODITY_PURCHASE_FAILED", "COMMODITY_PURCHASE_SUCCEEDED",
       "AUCTION_HOUSE_SHOW_ERROR", "AUCTION_HOUSE_PURCHASE_COMPLETED", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY",
-      "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "CHAT_MSG_SYSTEM", "COMMODITY_PURCHASED" }) do
+      "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "CHAT_MSG_SYSTEM",
+      "COMMODITY_PURCHASED" }) do
     pcall(events.RegisterEvent, events, event) -- an event this client lacks is skipped, not an error
   end
 end

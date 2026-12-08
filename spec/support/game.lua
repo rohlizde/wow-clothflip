@@ -1,0 +1,192 @@
+-- A stand-in for the game, enough to load ClothFlip and drive it: a clock with timers, frames that take events,
+-- the auction house (C_AuctionHouse) with listings you set, the chat, and the player's money.
+-- Each Game.new() loads the addon afresh, in the .toc's order, into its own environment.
+local Game = {}
+Game.__index = Game
+
+local ADDON = "ClothFlip"
+local ROOT = (debug.getinfo(1, "S").source:match("^@(.*)spec/support/game%.lua$") or "./") .. ADDON .. "/"
+
+local function tocFiles()
+  local files = {}
+  for line in io.lines(ROOT .. ADDON .. ".toc") do
+    if line:match("%.lua%s*$") then table.insert(files, (line:gsub("%s+$", ""))) end
+  end
+  return files
+end
+
+-- A frame or texture: remembers text, shown state, scripts and events; any other method is accepted and does
+-- nothing (returning another such object, for chained calls like CreateAnimationGroup():CreateAnimation()).
+local function newWidget(game)
+  local w = { text = "", shown = true, scripts = {}, events = {} }
+  local methods = {
+    SetText = function(self, t) self.text = t == nil and "" or tostring(t) end,
+    GetText = function(self) return self.text end,
+    HasFocus = function() return false end,
+    IsShown = function(self) return self.shown end,
+    IsVisible = function(self) return self.shown end,
+    Show = function(self) self.shown = true end,
+    Hide = function(self) self.shown = false end,
+    SetShown = function(self, v) self.shown = not not v end,
+    SetScript = function(self, name, fn) self.scripts[name] = fn end,
+    GetScript = function(self, name) return self.scripts[name] end,
+    RegisterEvent = function(self, event)
+      self.events[event] = true
+      game.listeners[self] = true
+    end,
+    UnregisterEvent = function(self, event) self.events[event] = nil end,
+    GetPoint = function() return "CENTER", nil, "CENTER", 0, 0 end,
+    GetID = function() return 1 end,
+    Click = function(self) if self.scripts.OnClick then self.scripts.OnClick(self, "LeftButton") end end,
+  }
+  return setmetatable(w, {
+    __index = function(_, key)
+      if methods[key] then return methods[key] end
+      return function() return newWidget(game) end
+    end,
+  })
+end
+
+function Game.new(options)
+  options = options or {}
+  local game = setmetatable({
+    now = options.now or 100, timers = {}, listeners = {}, chat = {}, calls = {}, money = options.money or 1000000,
+    ready = true, commodity = {}, items = {}, names = options.names or {}, db = options.db,
+  }, Game)
+  local env = setmetatable({}, { __index = _G })
+  env._G = env
+  game.env = env
+
+  env.GetTime = function() return game.now end
+  env.time = function() return math.floor(game.now) end
+  env.GetMoney = function() return game.money end
+  env.C_Timer = { After = function(seconds, fn) table.insert(game.timers, { at = game.now + seconds, fn = fn }) end }
+  env.CreateFrame = function() return newWidget(game) end
+  env.UIParent = newWidget(game)
+  env.DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) table.insert(game.chat, message) end }
+  env.hooksecurefunc = function() end
+  env.PlaySound = function() end
+  env.SOUNDKIT = { RAID_WARNING = 8959 }
+  env.GetMoneyString = nil -- ns.Money falls back to plain text: "1g 2s 3c"
+  env.SlashCmdList = {}
+  env.StaticPopupDialogs = {}
+  env.StaticPopup_Show = function() end
+  env.UIErrorsFrame = { AddMessage = function() end }
+  env.C_Item = {
+    GetItemNameByID = function(id) return game.names[id] end,
+    GetItemInfo = function(id) return game.names[id] end,
+    GetItemInfoInstant = function(text) return tonumber(text) end,
+    RequestLoadItemDataByID = function() end,
+  }
+
+  local function call(name)
+    return function(...)
+      table.insert(game.calls, { name = name, at = game.now, args = { ... } })
+    end
+  end
+  env.C_AuctionHouse = {
+    IsThrottledMessageSystemReady = function() return game.ready end,
+    MakeItemKey = function(id) return { itemID = id } end,
+    SendSearchQuery = call("SendSearchQuery"),
+    StartCommoditiesPurchase = call("StartCommoditiesPurchase"),
+    ConfirmCommoditiesPurchase = call("ConfirmCommoditiesPurchase"),
+    CancelCommoditiesPurchase = call("CancelCommoditiesPurchase"),
+    PlaceBid = call("PlaceBid"),
+    GetNumCommoditySearchResults = function() return #game.commodity end,
+    GetCommoditySearchResultInfo = function(_, i) return game.commodity[i] end,
+    GetNumItemSearchResults = function() return #game.items end,
+    GetItemSearchResultInfo = function(_, i) return game.items[i] end,
+  }
+
+  local ns = {}
+  game.ns = ns
+  for _, file in ipairs(tocFiles()) do
+    local chunk = assert(loadfile(ROOT .. file))
+    setfenv(chunk, env)
+    chunk(ADDON, ns)
+  end
+  env.ClothFlipDB = game.db
+  game:fire("ADDON_LOADED", ADDON)
+  game.db = env.ClothFlipDB
+  if options.ah ~= false then game:fire("AUCTION_HOUSE_SHOW") end
+  return game
+end
+
+function Game:fire(event, ...)
+  local listeners = {}
+  for frame in pairs(self.listeners) do
+    if frame.events[event] and frame.scripts.OnEvent then table.insert(listeners, frame) end
+  end
+  for _, frame in ipairs(listeners) do frame.scripts.OnEvent(frame, event, ...) end
+end
+
+-- Move the clock on, running every timer that comes due, in time order.
+function Game:advance(seconds)
+  local stop = self.now + seconds
+  while true do
+    local soonest
+    for i, timer in ipairs(self.timers) do
+      if timer.at <= stop and (not soonest or timer.at < self.timers[soonest].at) then soonest = i end
+    end
+    if not soonest then break end
+    local timer = table.remove(self.timers, soonest)
+    self.now = math.max(self.now, timer.at)
+    timer.fn()
+  end
+  self.now = stop
+end
+
+-- What the auction house lists now. commodity rows: { quantity, unitPrice, mine }; item rows: { auctionID,
+-- quantity, buyout, mine }.
+function Game:listCommodity(itemId, rows)
+  self.commodity = {}
+  for _, r in ipairs(rows) do
+    table.insert(self.commodity, { itemID = itemId, quantity = r.quantity, unitPrice = r.unitPrice,
+                                   containsOwnerItem = r.mine or false })
+  end
+end
+
+function Game:listItems(rows)
+  self.items = {}
+  for _, r in ipairs(rows) do
+    table.insert(self.items, { auctionID = r.auctionID, quantity = r.quantity, buyoutAmount = r.buyout,
+                               containsOwnerItem = r.mine or false })
+  end
+end
+
+-- The search answers: the commodity list, or the item list, for that item.
+function Game:answerCommodity(itemId, rows)
+  self:listCommodity(itemId, rows)
+  self:fire("COMMODITY_SEARCH_RESULTS_UPDATED", itemId)
+end
+
+function Game:answerItems(itemId, rows)
+  self:listItems(rows)
+  self:fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = itemId })
+end
+
+function Game:calls_of(name)
+  local found = {}
+  for _, c in ipairs(self.calls) do
+    if c.name == name then table.insert(found, c) end
+  end
+  return found
+end
+
+function Game:said(pattern)
+  local found = {}
+  for _, line in ipairs(self.chat) do
+    if line:find(pattern) then table.insert(found, line) end
+  end
+  return found
+end
+
+function Game:slash(text)
+  self.env.SlashCmdList.CLOTHFLIP(text)
+end
+
+function Game:press(which)
+  if which == "search" then self.env.ClothFlip_Scan() else self.env.ClothFlip_BuyNext() end
+end
+
+return Game

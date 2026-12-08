@@ -6,7 +6,8 @@ local _, ns = ...
 -- one, the cheapest price ClothFlip has seen while watching the item is used.
 local STARTER = {
   2589, 2592, 4306, 4338, 14047,          -- linen, wool, silk, mageweave, runecloth
-  2447, 765, 2450, 3820, 3355, 8831,      -- peacebloom, silverleaf, briarthorn, stranglekelp, wild steelbloom, purple lotus
+  2447, 765, 2450, 3820, 3355, 8831,      -- peacebloom, silverleaf, briarthorn, stranglekelp, wild steelbloom,
+                                          -- purple lotus
   2770, 2771, 2772, 3858, 10620,          -- copper, tin, iron, mithril, thorium ore
   2318, 2319, 4234, 4304, 8170,           -- light, medium, heavy, thick, rugged leather
 }
