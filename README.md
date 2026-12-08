@@ -46,6 +46,29 @@ What the panel says:
     nothing, so a longer hold makes buying easier; a shorter one keeps the price fresher.
 - Spending is capped per session: `/cf budget 10g` (default 10g), `/cf reset` to start the count again.
 
+## Reagents: pick one and flip
+
+Keep a list of the reagents you flip, each with the price you resell it at. ClothFlip suggests the most to pay
+so that every piece earns your profit after the auction house keeps its 5%:
+**most to pay = sell price × 0.95 ÷ (1 + profit %)**. With a sell price of 2s and 20% profit, that is 1s 58c.
+
+- **Pick**: press **Reagents** at the top of the panel beside the auction house and click a reagent. Its item and
+  price are set and searching starts at once (a search already running is stopped and restarted). Then press
+  Buy as before.
+- **Edit the list**: Esc → Options → AddOns → **ClothFlip**, or `/cf reagents`, or **Edit the list…** in the
+  Reagents list. Per reagent:
+  - *Sell at*: what you resell it for. Leave it empty to use *Market*.
+  - *Market*: the cheapest price others listed it at, the last time ClothFlip watched it (saved between
+    sessions).
+  - *Suggested*: the most to pay for your profit, from *Sell at* (or *Market*).
+  - *Your max*: set it to pay a different maximum than the suggestion; empty uses the suggestion.
+  - **x** removes it. **Add** takes a shift-clicked item or an item id. **Starter list** puts back the list it
+    comes with (cloth, herbs, ore, leather), after asking.
+- **Profit** (`/cf profit 20`): percent on what you pay, 0–500, default 20.
+
+Boxes save as you type a readable price (no Enter needed); anything else is refused, with the reason in chat,
+when you leave the box, and Escape undoes the typing.
+
 ## Why a press per purchase
 
 The game lets an addon buy only during a key press or a click; anything that buys without one is refused by the

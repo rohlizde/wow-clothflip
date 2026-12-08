@@ -175,6 +175,11 @@ local function cmd(input)
         tostring(ClothFlipDB.target), tostring(C_AuctionHouse.SendSearchQuery ~= nil),
         tostring(C_AuctionHouse.IsThrottledMessageSystemReady and C_AuctionHouse.IsThrottledMessageSystemReady())))
     end
+  elseif word == "reagents" or word == "settings" or word == "options" then
+    ns.OpenSettings()
+  elseif word == "profit" then
+    ns.SetProfit(rest)
+    ns.Print(("profit %d%% on what you pay."):format(ClothFlipDB.profit))
   elseif word == "reset" then
     ns.spent = 0
     ns.Print("spending this session reset to 0.")
@@ -184,6 +189,7 @@ local function cmd(input)
       ns.Money(ns.spent), ns.Money(ClothFlipDB.budget)))
     ns.Print(("search every %d ms, hold the price %d ms."):format(ClothFlipDB.refreshMs, ClothFlipDB.holdMs))
     ns.Print("/cf item <shift-click or id> · /cf price 3s89 · /cf refresh 2000 · /cf hold 4000 · /cf budget 10g · /cf reset")
+    ns.Print("/cf reagents: the reagent list and suggested prices · /cf profit 20")
   end
   if ns.Refresh then ns.Refresh() end
 end
@@ -208,6 +214,8 @@ events:SetScript("OnEvent", function(_, event, arg)
     if ClothFlipDB.item and C_Item and C_Item.RequestLoadItemDataByID then
       C_Item.RequestLoadItemDataByID(ClothFlipDB.item)
     end
+    ns.ReagentDefaults()
+    ns.BuildSettings()
     SLASH_CLOTHFLIP1, SLASH_CLOTHFLIP2 = "/clothflip", "/cf"
     SlashCmdList.CLOTHFLIP = cmd
     BINDING_HEADER_CLOTHFLIP = "ClothFlip"
@@ -219,8 +227,10 @@ events:SetScript("OnEvent", function(_, event, arg)
   elseif event == "AUCTION_HOUSE_CLOSED" then
     ns.ahOpen = false
     ns.Modern.Reset()
+    ns.HidePicker()
     if ns.Hide then ns.Hide() end
   elseif event == "GET_ITEM_INFO_RECEIVED" then
     if ns.Refresh then ns.Refresh() end -- the item's name has arrived
+    ns.ReagentsChanged()
   end
 end)

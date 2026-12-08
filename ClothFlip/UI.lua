@@ -73,6 +73,11 @@ local function build()
   title:SetPoint("TOP", 0, -14)
   title:SetText("ClothFlip")
 
+  -- Pick a reagent from the list: its item and price are set and searching starts.
+  panel.reagents = button(panel, "Reagents", 76, function() ns.TogglePicker(panel) end)
+  panel.reagents:SetHeight(20)
+  panel.reagents:SetPoint("TOPRIGHT", -12, -10)
+
   label(panel, "Item (click here, then shift-click the item)", -34)
   panel.item = box(panel, -48, 150, function(text) ns.SetItem(text) end)
   -- The item the auction house (or Auctionator) is showing now.

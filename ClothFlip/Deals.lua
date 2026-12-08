@@ -65,4 +65,21 @@ function ns.ItemIdFrom(text)
   return id and tonumber(id)
 end
 
+-- The auction house keeps this share of every sale.
+ns.AH_CUT = 0.05
+
+-- The most to pay per piece so that reselling at `sell` (after the auction house's cut) leaves at least
+-- `profit` percent of what was paid. nil without a sell price.
+function ns.SuggestedBuy(sell, profit)
+  if not sell or sell <= 0 then return nil end
+  local most = math.floor(sell * (1 - ns.AH_CUT) / (1 + (profit or 0) / 100))
+  return most > 0 and most or nil
+end
+
+-- What one piece bought at `buy` and sold at `sell` earns after the cut, in copper.
+function ns.ProfitPerPiece(buy, sell)
+  if not buy or not sell then return nil end
+  return math.floor(sell * (1 - ns.AH_CUT) - buy)
+end
+
 return ns

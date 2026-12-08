@@ -156,6 +156,7 @@ local function answered(kind, list)
   asked = nil
   rows = { kind = kind, list = list }
   Modern.Recheck()
+  ns.RememberMarket(ClothFlipDB.item, ns.view.cheapest) -- what the reagent list shows as Market
   later()
   if waiting then send() end
 end
