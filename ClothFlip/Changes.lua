@@ -3,6 +3,10 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.3.8", lines = {
+    "With nothing to sell, the sell button is greyed like the junk pouch, no longer also faded, so its raised "
+      .. "edge stays as crisp as the pouch's.",
+  } },
   { version = "2.3.7", lines = {
     "The sell button's gold glow shows only on hover, as the junk pouch's does.",
   } },

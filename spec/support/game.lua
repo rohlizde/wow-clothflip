@@ -20,7 +20,7 @@ end
 local function newWidget(game)
   local w = { text = "", shown = true, scripts = {}, events = {}, points = {}, width = 36, height = 36,
               desaturated = false, checked = false, regions = {}, kind = "Frame", atlas = false, texture = false,
-              normal = false, pushed = false, highlight = false, disabled = false }
+              normal = false, pushed = false, highlight = false, disabled = false, alpha = 1 }
   local methods = {
     SetText = function(self, t) self.text = t == nil and "" or tostring(t) end,
     GetText = function(self) return self.text end,
@@ -81,7 +81,8 @@ local function newWidget(game)
     GetTexCoord = function() return 0, 1, 0, 1 end,
     GetVertexColor = function() return 1, 1, 1, 1 end,
     GetBlendMode = function() return "BLEND" end,
-    GetAlpha = function() return 1 end,
+    SetAlpha = function(self, a) self.alpha = a end,
+    GetAlpha = function(self) return self.alpha end,
     SetNormalTexture = function(self, t) self.normal = self.normal or newWidget(game); self.normal.texture = t end,
     GetNormalTexture = function(self) return self.normal end,
     SetPushedTexture = function(self, t) self.pushed = self.pushed or newWidget(game); self.pushed.texture = t end,

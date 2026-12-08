@@ -424,8 +424,6 @@ function ns.RefreshSellButton()
   button.icon:SetTexture(itemIcon and itemIcon(only) or ICON)
   button.icon:SetDesaturated(not any)
   button.coin:SetDesaturated(not any)
-  button.coin:SetAlpha(any and 1 or 0.5)
-  button.icon:SetAlpha(any and 1 or 0.5)
   -- Grey, but still clickable for the right-click to the list.
   button.empty = not any
 end

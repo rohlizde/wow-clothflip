@@ -95,6 +95,7 @@ describe("Selling to vendors", function()
     assert.are.equal("", button.count.text)
     assert.is_true(button.icon.desaturated, "grey when there is nothing to sell")
     assert.is_true(button.coin.desaturated)
+    assert.are.equal(1, button.icon:GetAlpha(), "grey like the pouch, not faded: the icon's raised edge stays")
   end)
 
   it("wears the junk pouch's own frame, with its own picture in place of the pouch", function()
