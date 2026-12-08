@@ -189,6 +189,12 @@ end
 
 -- ── The button beside the vendor's window ────────────────────────────────────────────────────────────────────────
 
+-- 999 pieces fit the corner of an icon; more are shown as 1.2k.
+function ns.ShortCount(n)
+  if n < 1000 then return tostring(n) end
+  return (("%.1f"):format(n / 1000):gsub("%.0$", "")) .. "k"
+end
+
 -- A square button like the game's "sell all junk" pouch, just left of it; a silk icon, the number of stacks it
 -- would sell in the corner, grey when there is nothing to sell. Without the pouch (an older vendor window), it sits
 -- beside the window instead.
@@ -264,7 +270,16 @@ function ns.RefreshSellButton()
   if not button or not merchantOpen then return end
   local plan = selling and {} or ns.SellingNow(false)
   local any = #plan > 0
-  button.count:SetText(any and tostring(#plan) or "")
+  -- The pieces it would sell (a stack of crafted bandages grows; the number of stacks would stay at 1).
+  local pieces, kinds, only = 0, 0, nil
+  for _, s in ipairs(plan) do
+    pieces = pieces + s.count
+    if s.item ~= only then kinds, only = kinds + 1, s.item end
+  end
+  button.count:SetText(any and ns.ShortCount(pieces) or "")
+  -- One kind of item: its own icon, so it is plain what the button sells. Several, or none: the silk icon.
+  local itemIcon = kinds == 1 and ((C_Item and C_Item.GetItemIconByID) or _G.GetItemIcon)
+  button.icon:SetTexture(itemIcon and itemIcon(only) or ICON)
   button.icon:SetDesaturated(not any)
   button.icon:SetAlpha(any and 1 or 0.5)
   -- Grey, but still clickable for the right-click to the list.

@@ -3,6 +3,10 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.3.2", lines = {
+    "The number on the sell button counts pieces, not stacks: it grows with every bandage you craft.",
+    "With one kind of item to sell, the button shows that item's icon; with several, the silk icon.",
+  } },
   { version = "2.3.1", lines = {
     "The sell button is now a square silk icon inside the vendor's window, just left of the junk pouch. "
       .. "The number on it is how many stacks it would sell; it is grey when there is nothing.",

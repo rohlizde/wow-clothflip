@@ -38,6 +38,7 @@ local function newWidget(game)
     SetPoint = function(self, ...) table.insert(self.points, { ... }) end,
     ClearAllPoints = function(self) self.points = {} end,
     SetDesaturated = function(self, v) self.desaturated = not not v end,
+    SetTexture = function(self, t) self.texture = t end,
     SetChecked = function(self, v) self.checked = not not v end,
     GetChecked = function(self) return self.checked end,
     Enable = function(self) self.enabled = true end,
@@ -108,6 +109,7 @@ function Game.new(options)
     end,
     GetItemInfoInstant = function(text) return tonumber(text) end,
     RequestLoadItemDataByID = function() end,
+    GetItemIconByID = function(id) return "icon:" .. id end,
   }
 
   -- Bags 0 to 4; game.bags[bag][slot] = { item, count }. Using an item sells it only while a vendor's window is

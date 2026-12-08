@@ -77,8 +77,8 @@ game (and is against the rules). ClothFlip does all the searching and checking; 
 ## Selling to vendors
 
 At any vendor, a square **silk icon** sits inside its window, just left of the game's junk pouch (and left of the
-repair buttons at a vendor who repairs). The number on it is how many stacks from your sell list are in your
-bags; it is grey when there are none. Hover it for the items and what the vendor pays; click to sell them;
+repair buttons at a vendor who repairs). The number on it is how many pieces from your sell list are in your
+bags (it grows as you craft), and with one kind of item it shows that item's icon; it is grey when there are none. Hover it for the items and what the vendor pays; click to sell them;
 right-click to edit the list.
 
 - **Auto** items are sold on their own as soon as a vendor's window opens: Heavy Silk Bandage starts on the list
@@ -96,6 +96,7 @@ right-click to edit the list.
 After an update, the first login shows what is new since the version you last saw, once. `/cf changes` shows
 every version's notes again.
 
+- **2.3.2** The sell button counts pieces and shows the item's icon.
 - **2.3.1** The sell button is a square icon inside the vendor's window, beside the junk pouch.
 - **2.3** Selling to vendors: the Sell list button, Auto and Keep, and the Selling settings page.
 - **2.2** This window.

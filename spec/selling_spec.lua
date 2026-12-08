@@ -79,7 +79,14 @@ describe("Selling to vendors", function()
     local button, junk = game.env.ClothFlipSellButton, game.env.MerchantSellAllJunkButton
     assert.are.same({ 37, 37 }, { button:GetSize() })
     assert.are.same({ "RIGHT", junk, "LEFT", -8, 0 }, button.points[1])
-    assert.are.equal("2", button.count.text)
+    assert.are.equal("27", button.count.text, "pieces, not stacks: a crafted stack grows")
+    assert.are.equal("icon:" .. BANDAGE, button.icon.texture, "one kind: its own icon")
+    game:put(1, 1, SILK, 4)
+    game.db.sell[2] = { item = SILK, auto = false, keep = 0 }
+    game.ns.RefreshSellButton()
+    assert.are.equal("31", button.count.text)
+    assert.are.equal("Interface\\Icons\\INV_Fabric_Silk_02", button.icon.texture, "several kinds: the silk icon")
+    game.db.sell[2] = nil
     assert.is_false(button.icon.desaturated)
     button.scripts.OnClick(button, "LeftButton")
     game:advance(2)
@@ -102,6 +109,12 @@ describe("Selling to vendors", function()
     game:openVendor()
     local point = game.env.ClothFlipSellButton.points[1]
     assert.are.same({ "TOPLEFT", game.env.MerchantFrame, "TOPRIGHT" }, { point[1], point[2], point[3] })
+  end)
+
+  it("shortens big numbers to fit the icon", function()
+    local ns = shop().ns
+    assert.are.same({ "999", "1k", "1.2k", "12.5k" },
+      { ns.ShortCount(999), ns.ShortCount(1000), ns.ShortCount(1234), ns.ShortCount(12500) })
   end)
 
   it("will not sell without a vendor's window", function()
