@@ -202,6 +202,19 @@ function Game.new(options)
     env.MerchantRepairAllButton.shown = false -- shown only at a vendor who repairs
   end
   env.GameTooltip = newWidget(game)
+  -- The profession window and crafting: CraftRecipe(recipe, count) is what Create All calls; game.casting is the
+  -- cast in progress, { startMs, endMs }, for UnitCastingInfo.
+  env.date = os.date
+  env.ProfessionsFrame = newWidget(game)
+  env.ProfessionsFrame.shown = false
+  env.C_TradeSkillUI = { CraftRecipe = function(...)
+    table.insert(game.calls, { name = "CraftRecipe", at = game.now, args = { ... } })
+  end }
+  env.C_Spell = { GetSpellName = function(id) return game.names[id] end }
+  env.UnitCastingInfo = function()
+    local c = game.casting
+    if c then return "cast", "", "", c[1], c[2] end
+  end
   env.C_Container = {
     GetContainerNumSlots = function(bag) return game.bags[bag] and 16 or 0 end,
     GetContainerItemInfo = function(bag, slot)
@@ -343,6 +356,21 @@ end
 function Game:closeVendor()
   self.env.MerchantFrame.shown = false
   self:fire("MERCHANT_CLOSED")
+end
+
+function Game:openProfession()
+  self.env.ProfessionsFrame.shown = true
+  self:fire("TRADE_SKILL_SHOW")
+end
+
+-- One craft of spell that takes `cast` seconds: it starts, runs, and succeeds `pause` seconds later.
+function Game:craft(spell, cast, pause)
+  self.casting = { self.now * 1000, (self.now + cast) * 1000 }
+  self:fire("UNIT_SPELLCAST_START", "player", "guid", spell)
+  self:advance(cast)
+  self.casting = nil
+  self:fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", spell)
+  self:advance(pause or 0)
 end
 
 function Game:slash(text)

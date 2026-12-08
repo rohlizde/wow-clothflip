@@ -15,7 +15,7 @@ files["ClothFlip"] = {
     "hooksecurefunc", "BackdropTemplateMixin", "AuctionHouseFrame", "AuctionFrame", "RaidNotice_AddMessage",
     "RaidWarningFrame", "ChatTypeInfo", "UIErrorsFrame", "ChatFrameUtil", "GameTooltip", "StaticPopup_Show",
     "Settings", "InterfaceOptions_AddCategory", "InterfaceOptionsFrame_OpenToCategory", "YES", "NO",
-    "ERR_AUCTION_WON_S", "issecretvalue", "date",
+    "ERR_AUCTION_WON_S", "issecretvalue", "date", "C_Spell", "GetSpellInfo", "C_TradeSkillUI", "UnitCastingInfo",
     "C_AddOns", "GetAddOnMetadata", "UISpecialFrames",
     "MerchantFrame", "MerchantSellAllJunkButton", "C_Container", "GetItemIcon", "MerchantFrame_Update", "PanelTemplates_GetSelectedTab", "NUM_BAG_SLOTS", "GetContainerItemInfo", "GetContainerNumSlots",
   },

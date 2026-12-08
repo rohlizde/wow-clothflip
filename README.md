@@ -91,11 +91,22 @@ right-click to edit the list.
   so each sale checks that the window is still open and the bag slot still holds that item, and selling stops
   the moment the window closes. Items a vendor will not buy are never touched.
 
+## Crafting time left
+
+After **Create All** (or any count above 1) in a profession window, a small panel at the window's bottom right shows
+what you are crafting, how many are left, the time left, and the clock time it should be done, with a bar that fills
+as you go. The time per craft is measured while you craft (the cast plus the game's pause between crafts) and
+remembered for each recipe, so the next batch starts with a good guess. It hides when the batch ends or is
+interrupted, and for a single craft.
+
+Switch it off or on in Esc > Options > AddOns > ClothFlip > Crafting, or with `/cf craft off` and `/cf craft on`.
+
 ## Changes
 
 After an update, the first login shows what is new since the version you last saw, once. `/cf changes` shows
 every version's notes again.
 
+- **2.4.0** Crafting time left beside the profession window, with its own on/off setting.
 - **2.3.9** The gold coin is gone.
 - **2.3.8** Greyed like the pouch when empty, not faded.
 - **2.3.7** The sell button's glow shows only on hover.

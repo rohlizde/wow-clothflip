@@ -3,6 +3,11 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.4.0", lines = {
+    "Crafting time left: after Create All, a panel at the bottom right of the profession window shows the crafts "
+      .. "left, the time left and when it should be done. It learns each recipe's real pace as you craft.",
+    "Switch it off or on in Esc > Options > AddOns > ClothFlip > Crafting, or /cf craft off and /cf craft on.",
+  } },
   { version = "2.3.9", lines = {
     "The gold coin is gone from the sell button.",
   } },
