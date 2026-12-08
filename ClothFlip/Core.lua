@@ -189,6 +189,8 @@ local function cmd(input)
   elseif word == "profit" then
     ns.SetProfit(rest)
     ns.Print(("profit %d%% on what you pay."):format(ClothFlipDB.profit))
+  elseif word == "look" then
+    ns.DescribePouch()
   elseif word == "sell" then
     if rest:lower() == "now" then ns.SellNow(false) else ns.OpenSellSettings() end
   elseif word == "changes" or word == "new" then

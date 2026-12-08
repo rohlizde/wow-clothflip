@@ -19,7 +19,8 @@ end
 -- nothing (returning another such object, for chained calls like CreateAnimationGroup():CreateAnimation()).
 local function newWidget(game)
   local w = { text = "", shown = true, scripts = {}, events = {}, points = {}, width = 36, height = 36,
-              desaturated = false, checked = false }
+              desaturated = false, checked = false, regions = {}, kind = "Frame", atlas = false, texture = false,
+              normal = false, pushed = false, highlight = false, disabled = false }
   local methods = {
     SetText = function(self, t) self.text = t == nil and "" or tostring(t) end,
     GetText = function(self) return self.text end,
@@ -52,7 +53,49 @@ local function newWidget(game)
     end,
     UnregisterEvent = function(self, event) self.events[event] = nil end,
     UnregisterAllEvents = function(self) self.events = {} end,
-    GetPoint = function() return "CENTER", nil, "CENTER", 0, 0 end,
+    GetPoint = function(self, i)
+      local p = self.points[i or 1]
+      if p then return unpack(p) end
+      return "CENTER", nil, "CENTER", 0, 0
+    end,
+    GetNumPoints = function(self) return #self.points end,
+    SetAllPoints = function(self) self.points = { { "ALL" } } end,
+    GetRegions = function(self) return unpack(self.regions) end,
+    CreateTexture = function(self, _, layer, _, sublevel)
+      local t = newWidget(game)
+      t.kind, t.layer, t.sublevel = "Texture", layer, sublevel
+      table.insert(self.regions, t)
+      return t
+    end,
+    CreateFontString = function(self)
+      local f = newWidget(game)
+      f.kind = "FontString"
+      table.insert(self.regions, f)
+      return f
+    end,
+    GetObjectType = function(self) return self.kind end,
+    GetDrawLayer = function(self) return self.layer, self.sublevel end,
+    SetAtlas = function(self, atlas) self.atlas = atlas end,
+    GetAtlas = function(self) return self.atlas end,
+    GetTexture = function(self) return self.texture end,
+    GetTexCoord = function() return 0, 1, 0, 1 end,
+    GetVertexColor = function() return 1, 1, 1, 1 end,
+    GetBlendMode = function() return "BLEND" end,
+    GetAlpha = function() return 1 end,
+    SetNormalTexture = function(self, t) self.normal = self.normal or newWidget(game); self.normal.texture = t end,
+    GetNormalTexture = function(self) return self.normal end,
+    SetPushedTexture = function(self, t) self.pushed = self.pushed or newWidget(game); self.pushed.texture = t end,
+    GetPushedTexture = function(self) return self.pushed end,
+    SetHighlightTexture = function(self, t)
+      self.highlight = self.highlight or newWidget(game)
+      self.highlight.texture = t
+    end,
+    GetHighlightTexture = function(self) return self.highlight end,
+    SetDisabledTexture = function(self, t)
+      self.disabled = self.disabled or newWidget(game)
+      self.disabled.texture = t
+    end,
+    GetDisabledTexture = function(self) return self.disabled end,
     GetID = function() return 1 end,
     Click = function(self) if self.scripts.OnClick then self.scripts.OnClick(self, "LeftButton") end end,
   }
@@ -134,8 +177,22 @@ function Game.new(options)
   env.MerchantFrame.selectedTab = 1
   env.MerchantFrame_Update = function() end -- the game redraws the window on a tab switch
   if options.junkButton ~= false then
-    env.MerchantSellAllJunkButton = newWidget(game) -- the game's "sell all junk" pouch
-    env.MerchantSellAllJunkButton:SetSize(37, 37)
+    -- The game's "sell all junk" pouch: a dark slot, the pouch picture (its Icon), a gold edge, a highlight.
+    local junk = newWidget(game)
+    junk:SetSize(37, 37)
+    local slot = junk:CreateTexture(nil, "BACKGROUND")
+    slot:SetAtlas("slot-dark")
+    slot:SetPoint("TOPLEFT", junk, "TOPLEFT", -2, 2)
+    slot:SetSize(41, 41)
+    junk.Icon = junk:CreateTexture(nil, "ARTWORK")
+    junk.Icon:SetTexture("pouch")
+    junk.Icon:SetPoint("CENTER", junk, "CENTER", 0, 0)
+    junk.Icon:SetSize(33, 33)
+    local edge = junk:CreateTexture(nil, "OVERLAY", nil, 1)
+    edge:SetAtlas("edge-gold")
+    edge:SetAllPoints()
+    junk:SetHighlightTexture("glow")
+    env.MerchantSellAllJunkButton = junk
     env.MerchantRepairAllButton = newWidget(game)
     env.MerchantRepairAllButton.shown = false -- shown only at a vendor who repairs
   end

@@ -202,15 +202,98 @@ local ICON = "Interface\\Icons\\INV_Fabric_Silk_02"
 
 local NAME = "ClothFlipSellButton"
 
--- A region of the game's item-button template, by its key or its global name; nil when the template is not there.
-local function region(key, suffix)
-  local found = rawget(button, key)
-  if type(found) ~= "table" then found = _G[NAME .. suffix] end
-  return type(found) == "table" and found or nil
+-- ── Its look: the junk pouch's own frame ─────────────────────────────────────────────────────────────────────────
+-- The button wears exactly what the game's junk pouch wears: every border and frame texture of that button, copied
+-- with its layer, size, position, colour and blend. Only the picture inside is ours. So it matches whatever this
+-- client draws around the pouch. Without the pouch (an older vendor window), the game's item-slot template is used.
+
+local function picture(texture, into)
+  local atlas = texture.GetAtlas and texture:GetAtlas()
+  if atlas then
+    into:SetAtlas(atlas)
+  else
+    into:SetTexture(texture:GetTexture())
+    into:SetTexCoord(texture:GetTexCoord())
+  end
+  into:SetVertexColor(texture:GetVertexColor())
+  into:SetBlendMode(texture:GetBlendMode())
+  into:SetAlpha(texture:GetAlpha())
 end
 
--- The button the game's own item slots are made from (the same look as the vendor's goods and Buyback), or a plain
--- one dressed alike on a client without that template.
+-- Its anchors, moved from the pouch to our button.
+local function placeLike(texture, into, from)
+  into:ClearAllPoints()
+  local points = texture.GetNumPoints and texture:GetNumPoints() or 0
+  if points == 0 then return into:SetAllPoints() end
+  for i = 1, points do
+    local point, relativeTo, relativePoint, x, y = texture:GetPoint(i)
+    into:SetPoint(point, (relativeTo == from or relativeTo == nil) and button or relativeTo, relativePoint, x, y)
+  end
+  if texture.GetSize then into:SetSize(texture:GetSize()) end
+end
+
+-- The pouch's own picture, which ours replaces: its Icon if it names one, else the textures drawn on the artwork.
+local function isPouchPicture(junk, texture)
+  if rawget(junk, "Icon") or rawget(junk, "icon") then
+    return texture == rawget(junk, "Icon") or texture == rawget(junk, "icon")
+  end
+  local layer = texture:GetDrawLayer()
+  return layer == "ARTWORK"
+end
+
+local function dressLike(junk)
+  local iconLike
+  for _, texture in ipairs({ junk:GetRegions() }) do
+    if texture.GetObjectType and texture:GetObjectType() == "Texture" then
+      if isPouchPicture(junk, texture) then
+        iconLike = iconLike or texture
+      else
+        local layer, sublevel = texture:GetDrawLayer()
+        local copy = button:CreateTexture(nil, layer, nil, sublevel)
+        picture(texture, copy)
+        placeLike(texture, copy, junk)
+        copy:SetShown(texture:IsShown())
+      end
+    end
+  end
+  for _, part in ipairs({ "Normal", "Pushed", "Highlight", "Disabled" }) do
+    local texture = junk["Get" .. part .. "Texture"] and junk["Get" .. part .. "Texture"](junk)
+    if texture and (texture.GetAtlas and texture:GetAtlas() or texture:GetTexture()) then
+      button["Set" .. part .. "Texture"](button, texture:GetTexture() or "Interface\\Buttons\\WHITE8X8")
+      local mine = button["Get" .. part .. "Texture"](button)
+      if mine then
+        picture(texture, mine)
+        placeLike(texture, mine, junk)
+      end
+    end
+  end
+  local icon = button:CreateTexture(nil, "ARTWORK", nil, 7)
+  if iconLike then placeLike(iconLike, icon, junk) else icon:SetAllPoints() end
+  return icon
+end
+
+-- /cf look: what the pouch is made of, printed in chat, for when the button still does not look the same.
+function ns.DescribePouch()
+  local junk = _G.MerchantSellAllJunkButton
+  if not junk then return ns.Print("this vendor window has no junk pouch (MerchantSellAllJunkButton).") end
+  local function describe(label, texture)
+    if not texture then return end
+    local layer, sublevel = texture:GetDrawLayer()
+    local w, h = texture:GetSize()
+    ns.Print(("%s: %s %s/%s %dx%d %s"):format(label, tostring(texture:GetAtlas() or texture:GetTexture()),
+      tostring(layer), tostring(sublevel), w or 0, h or 0, texture:IsShown() and "shown" or "hidden"))
+  end
+  ns.Print(("pouch %dx%d"):format(junk:GetSize()))
+  for i, region in ipairs({ junk:GetRegions() }) do
+    if region:GetObjectType() == "Texture" then describe("region " .. i, region) end
+  end
+  for _, part in ipairs({ "Normal", "Pushed", "Highlight", "Disabled" }) do
+    local get = junk["Get" .. part .. "Texture"]
+    describe(part, get and get(junk))
+  end
+end
+
+-- On a vendor window without the pouch: the game's item slot, or a plain button dressed alike.
 local function itemButton(parent)
   for _, kind in ipairs({ "ItemButton", "Button" }) do
     local ok, made = pcall(CreateFrame, kind, NAME, parent, "ItemButtonTemplate")
@@ -221,39 +304,33 @@ end
 
 local function buildButton()
   local junk = _G.MerchantSellAllJunkButton
-  local templated
-  button, templated = itemButton(MerchantFrame or UIParent)
-  local width, height = 37, 37
-  if junk and junk.GetSize then width, height = junk:GetSize() end
-  button:SetSize(width, height)
-  -- The gold-edged slot the vendor's goods sit in (its size and offset as the game's vendor slots: 64 around 37).
-  local scale = width / 37
-  button.slot = button:CreateTexture(nil, "BACKGROUND", nil, -1)
-  button.slot:SetTexture("Interface\\Buttons\\UI-EmptySlot")
-  button.slot:SetSize(64 * scale, 64 * scale)
-  button.slot:SetPoint("TOPLEFT", -13 * scale, 13 * scale)
-  local icon = templated and region("icon", "IconTexture") or nil
-  local count = templated and region("Count", "Count") or nil
-  if not icon then
-    icon = button:CreateTexture(nil, "ARTWORK")
-    icon:SetAllPoints()
-    button:SetNormalTexture("Interface\\Buttons\\UI-Quickslot2")
-    local normal = button:GetNormalTexture()
-    if normal and normal.SetPoint then
-      normal:ClearAllPoints()
-      normal:SetPoint("TOPLEFT", -15 * scale, 15 * scale)
-      normal:SetPoint("BOTTOMRIGHT", 15 * scale, -15 * scale)
+  local icon, count, templated
+  if junk then
+    button = CreateFrame("Button", NAME, MerchantFrame or UIParent)
+    button:SetSize(junk:GetSize())
+    icon = dressLike(junk)
+  else
+    button, templated = itemButton(MerchantFrame or UIParent)
+    button:SetSize(37, 37)
+    if templated then
+      icon = rawget(button, "icon") or _G[NAME .. "IconTexture"]
+      count = rawget(button, "Count") or _G[NAME .. "Count"]
     end
-    button:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
-    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    if type(icon) ~= "table" then
+      icon = button:CreateTexture(nil, "ARTWORK")
+      icon:SetAllPoints()
+      button:SetNormalTexture("Interface\\Buttons\\UI-Quickslot2")
+      button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    end
   end
-  if not count then
+  if type(count) ~= "table" then
     count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-    count:SetPoint("BOTTOMRIGHT", -5, 2)
+    count:SetPoint("BOTTOMRIGHT", -4, 3)
   end
   count:Show()
   button.icon, button.count = icon, count
   button.icon:SetTexture(ICON)
+  local width, height = button:GetSize()
   -- A gold coin in the top-left corner: this button turns the items into gold.
   button.coin = button:CreateTexture(nil, "OVERLAY", nil, 2)
   button.coin:SetSize(math.floor(width * 0.42), math.floor(height * 0.42))

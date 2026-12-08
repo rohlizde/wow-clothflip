@@ -3,6 +3,10 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.3.6", lines = {
+    "The sell button wears the junk pouch's own frame, copied from it, so the two look the same.",
+    "/cf look prints what the pouch's frame is made of, in case they still differ.",
+  } },
   { version = "2.3.5", lines = {
     "The sell button looks like the game's own item slots: the same frame, border and count as the vendor's goods.",
   } },

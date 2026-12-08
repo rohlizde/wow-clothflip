@@ -97,16 +97,36 @@ describe("Selling to vendors", function()
     assert.is_true(button.coin.desaturated)
   end)
 
-  it("looks like the game's item slots: its template's icon and count, in the vendor's gold-edged slot", function()
+  it("wears the junk pouch's own frame, with its own picture in place of the pouch", function()
     local game = shop()
     game:put(0, 1, BANDAGE, 11)
     game:openVendor()
     local button = game.env.ClothFlipSellButton
-    assert.are.equal("ItemButtonTemplate", button.template)
-    assert.are.equal(rawget(button, "Count"), button.count, "the template's own count")
+    local atlases, pictures = {}, {}
+    for _, region in ipairs(button.regions) do
+      if region.kind == "Texture" then
+        if region.atlas then table.insert(atlases, region.atlas .. "@" .. tostring(region.layer)) end
+        if region.texture then table.insert(pictures, region.texture) end
+      end
+    end
+    assert.are.same({ "slot-dark@BACKGROUND", "edge-gold@OVERLAY" }, atlases, "the pouch's slot and edge")
+    for _, t in ipairs(pictures) do assert.are_not.equal("pouch", t, "not the pouch picture") end
+    assert.are.equal("glow", button.highlight.texture)
+    assert.are.same({ "CENTER", button, "CENTER", 0, 0 }, button.icon.points[1], "our picture where the pouch's is")
+    assert.are.same({ 33, 33 }, { button.icon:GetSize() })
     assert.are.equal("11", button.count.text)
-    assert.are.equal("Interface\\Buttons\\UI-EmptySlot", button.slot.texture)
-    assert.are.same({ 64, 64 }, { button.slot:GetSize() })
+  end)
+
+  it("uses the game's item slot on a vendor window without the pouch", function()
+    local game = Game.new({ ah = false, junkButton = false })
+    game:openVendor()
+    assert.are.equal("ItemButtonTemplate", game.env.ClothFlipSellButton.template)
+  end)
+
+  it("/cf look says what the pouch is made of", function()
+    local game = shop()
+    game:slash("look")
+    assert.are.equal(1, #game:said("edge%-gold OVERLAY"))
   end)
 
   it("hides on the Buyback tab and comes back on the vendor's tab", function()
