@@ -97,6 +97,18 @@ describe("Selling to vendors", function()
     assert.is_true(button.coin.desaturated)
   end)
 
+  it("looks like the game's item slots: its template's icon and count, in the vendor's gold-edged slot", function()
+    local game = shop()
+    game:put(0, 1, BANDAGE, 11)
+    game:openVendor()
+    local button = game.env.ClothFlipSellButton
+    assert.are.equal("ItemButtonTemplate", button.template)
+    assert.are.equal(rawget(button, "Count"), button.count, "the template's own count")
+    assert.are.equal("11", button.count.text)
+    assert.are.equal("Interface\\Buttons\\UI-EmptySlot", button.slot.texture)
+    assert.are.same({ 64, 64 }, { button.slot:GetSize() })
+  end)
+
   it("hides on the Buyback tab and comes back on the vendor's tab", function()
     local game = shop()
     game:openVendor()

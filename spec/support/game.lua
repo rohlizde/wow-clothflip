@@ -79,8 +79,11 @@ function Game.new(options)
   env.time = function() return math.floor(game.now) end
   env.GetMoney = function() return game.money end
   env.C_Timer = { After = function(seconds, fn) table.insert(game.timers, { at = game.now + seconds, fn = fn }) end }
-  env.CreateFrame = function(_, name)
+  env.CreateFrame = function(_, name, _, template)
     local frame = newWidget(game)
+    if template == "ItemButtonTemplate" then -- the game's item slot: an icon and a count of its own
+      frame.icon, frame.Count, frame.template = newWidget(game), newWidget(game), template
+    end
     if name then env[name] = frame end -- the game makes a named frame a global
     return frame
   end

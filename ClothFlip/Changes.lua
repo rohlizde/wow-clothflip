@@ -3,6 +3,9 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.3.5", lines = {
+    "The sell button looks like the game's own item slots: the same frame, border and count as the vendor's goods.",
+  } },
   { version = "2.3.4", lines = {
     "The sell button hides on the vendor's Buyback tab, as the junk pouch does.",
   } },

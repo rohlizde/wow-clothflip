@@ -200,30 +200,65 @@ end
 -- beside the window instead.
 local ICON = "Interface\\Icons\\INV_Fabric_Silk_02"
 
+local NAME = "ClothFlipSellButton"
+
+-- A region of the game's item-button template, by its key or its global name; nil when the template is not there.
+local function region(key, suffix)
+  local found = rawget(button, key)
+  if type(found) ~= "table" then found = _G[NAME .. suffix] end
+  return type(found) == "table" and found or nil
+end
+
+-- The button the game's own item slots are made from (the same look as the vendor's goods and Buyback), or a plain
+-- one dressed alike on a client without that template.
+local function itemButton(parent)
+  for _, kind in ipairs({ "ItemButton", "Button" }) do
+    local ok, made = pcall(CreateFrame, kind, NAME, parent, "ItemButtonTemplate")
+    if ok and made then return made, true end
+  end
+  return CreateFrame("Button", NAME, parent), false
+end
+
 local function buildButton()
   local junk = _G.MerchantSellAllJunkButton
-  button = CreateFrame("Button", "ClothFlipSellButton", MerchantFrame or UIParent)
-  local width, height = 36, 36
+  local templated
+  button, templated = itemButton(MerchantFrame or UIParent)
+  local width, height = 37, 37
   if junk and junk.GetSize then width, height = junk:GetSize() end
   button:SetSize(width, height)
-  button.icon = button:CreateTexture(nil, "ARTWORK")
-  button.icon:SetAllPoints()
+  -- The gold-edged slot the vendor's goods sit in (its size and offset as the game's vendor slots: 64 around 37).
+  local scale = width / 37
+  button.slot = button:CreateTexture(nil, "BACKGROUND", nil, -1)
+  button.slot:SetTexture("Interface\\Buttons\\UI-EmptySlot")
+  button.slot:SetSize(64 * scale, 64 * scale)
+  button.slot:SetPoint("TOPLEFT", -13 * scale, 13 * scale)
+  local icon = templated and region("icon", "IconTexture") or nil
+  local count = templated and region("Count", "Count") or nil
+  if not icon then
+    icon = button:CreateTexture(nil, "ARTWORK")
+    icon:SetAllPoints()
+    button:SetNormalTexture("Interface\\Buttons\\UI-Quickslot2")
+    local normal = button:GetNormalTexture()
+    if normal and normal.SetPoint then
+      normal:ClearAllPoints()
+      normal:SetPoint("TOPLEFT", -15 * scale, 15 * scale)
+      normal:SetPoint("BOTTOMRIGHT", 15 * scale, -15 * scale)
+    end
+    button:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
+    button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  end
+  if not count then
+    count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    count:SetPoint("BOTTOMRIGHT", -5, 2)
+  end
+  count:Show()
+  button.icon, button.count = icon, count
   button.icon:SetTexture(ICON)
-  button.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) -- the icon's own edge trimmed, as the game's buttons do
-  button.border = button:CreateTexture(nil, "OVERLAY")
-  button.border:SetPoint("TOPLEFT", -2, 2)
-  button.border:SetPoint("BOTTOMRIGHT", 2, -2)
-  button.border:SetTexture("Interface\\Buttons\\UI-Quickslot2")
-  button.border:SetTexCoord(0.2, 0.8, 0.2, 0.8)
-  button:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
-  button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
   -- A gold coin in the top-left corner: this button turns the items into gold.
   button.coin = button:CreateTexture(nil, "OVERLAY", nil, 2)
   button.coin:SetSize(math.floor(width * 0.42), math.floor(height * 0.42))
   button.coin:SetPoint("TOPLEFT", -3, 3)
   button.coin:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
-  button.count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-  button.count:SetPoint("BOTTOMRIGHT", -3, 3)
   button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   button:SetScript("OnClick", function(_, which)
     if which == "RightButton" then return ns.OpenSellSettings() end
@@ -241,8 +276,8 @@ local function buildButton()
       else
         local counts = {}
         for _, s in ipairs(plan) do counts[s.item] = (counts[s.item] or 0) + s.count end
-        for item, count in pairs(counts) do
-          GameTooltip:AddDoubleLine(ns.ItemName(item), count .. "x", 1, 1, 1, 1, 1, 1)
+        for item, pieces in pairs(counts) do
+          GameTooltip:AddDoubleLine(ns.ItemName(item), pieces .. "x", 1, 1, 1, 1, 1, 1)
         end
         GameTooltip:AddLine("Click to sell. The vendor pays " .. ns.Money(value), 0.4, 1, 0.4)
       end

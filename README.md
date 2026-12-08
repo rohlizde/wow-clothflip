@@ -96,6 +96,7 @@ right-click to edit the list.
 After an update, the first login shows what is new since the version you last saw, once. `/cf changes` shows
 every version's notes again.
 
+- **2.3.5** The sell button looks like the game's item slots.
 - **2.3.4** The sell button hides on the Buyback tab.
 - **2.3.3** A gold coin on the sell button, so it reads as selling.
 - **2.3.2** The sell button counts pieces and shows the item's icon.
