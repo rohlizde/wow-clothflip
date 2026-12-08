@@ -3,6 +3,9 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.3.3", lines = {
+    "A gold coin on the sell button's corner, so it reads as selling, not buying.",
+  } },
   { version = "2.3.2", lines = {
     "The number on the sell button counts pieces, not stacks: it grows with every bandage you craft.",
     "With one kind of item to sell, the button shows that item's icon; with several, the silk icon.",

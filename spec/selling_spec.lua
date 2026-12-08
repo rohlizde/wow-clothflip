@@ -88,11 +88,13 @@ describe("Selling to vendors", function()
     assert.are.equal("Interface\\Icons\\INV_Fabric_Silk_02", button.icon.texture, "several kinds: the silk icon")
     game.db.sell[2] = nil
     assert.is_false(button.icon.desaturated)
+    assert.are.equal("Interface\\MoneyFrame\\UI-GoldIcon", button.coin.texture, "a gold coin says: selling")
     button.scripts.OnClick(button, "LeftButton")
     game:advance(2)
     game.ns.RefreshSellButton()
     assert.are.equal("", button.count.text)
     assert.is_true(button.icon.desaturated, "grey when there is nothing to sell")
+    assert.is_true(button.coin.desaturated)
   end)
 
   it("moves left of the repair buttons at a vendor who repairs", function()
