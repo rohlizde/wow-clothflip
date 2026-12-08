@@ -3,6 +3,10 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.3.1", lines = {
+    "The sell button is now a square silk icon inside the vendor's window, just left of the junk pouch. "
+      .. "The number on it is how many stacks it would sell; it is grey when there is nothing.",
+  } },
   { version = "2.3.0", lines = {
     "Selling to vendors: a \"Sell list\" button beside a vendor's window sells the items on your sell list "
       .. "(hover it to see what and for how much; right-click to edit the list).",

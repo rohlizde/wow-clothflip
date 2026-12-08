@@ -18,7 +18,8 @@ end
 -- A frame or texture: remembers text, shown state, scripts and events; any other method is accepted and does
 -- nothing (returning another such object, for chained calls like CreateAnimationGroup():CreateAnimation()).
 local function newWidget(game)
-  local w = { text = "", shown = true, scripts = {}, events = {} }
+  local w = { text = "", shown = true, scripts = {}, events = {}, points = {}, width = 36, height = 36,
+              desaturated = false, checked = false }
   local methods = {
     SetText = function(self, t) self.text = t == nil and "" or tostring(t) end,
     GetText = function(self) return self.text end,
@@ -32,6 +33,11 @@ local function newWidget(game)
       if was and self.scripts.OnHide then self.scripts.OnHide(self) end
     end,
     GetStringHeight = function() return 100 end,
+    SetSize = function(self, width, height) self.width, self.height = width, height end,
+    GetSize = function(self) return self.width, self.height end,
+    SetPoint = function(self, ...) table.insert(self.points, { ... }) end,
+    ClearAllPoints = function(self) self.points = {} end,
+    SetDesaturated = function(self, v) self.desaturated = not not v end,
     SetChecked = function(self, v) self.checked = not not v end,
     GetChecked = function(self) return self.checked end,
     Enable = function(self) self.enabled = true end,
@@ -109,6 +115,12 @@ function Game.new(options)
   env.NUM_BAG_SLOTS = 4
   env.MerchantFrame = newWidget(game)
   env.MerchantFrame.shown = false
+  if options.junkButton ~= false then
+    env.MerchantSellAllJunkButton = newWidget(game) -- the game's "sell all junk" pouch
+    env.MerchantSellAllJunkButton:SetSize(37, 37)
+    env.MerchantRepairAllButton = newWidget(game)
+    env.MerchantRepairAllButton.shown = false -- shown only at a vendor who repairs
+  end
   env.GameTooltip = newWidget(game)
   env.C_Container = {
     GetContainerNumSlots = function(bag) return game.bags[bag] and 16 or 0 end,

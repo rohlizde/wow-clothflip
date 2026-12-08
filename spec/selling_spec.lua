@@ -70,6 +70,40 @@ describe("Selling to vendors", function()
     assert.are.equal(LINEN, game.bags[0][2].item)
   end)
 
+  it("is a square button left of the game's junk pouch, its size, showing the stacks it would sell", function()
+    local game = shop()
+    game:put(0, 1, BANDAGE, 20)
+    game:put(0, 2, BANDAGE, 7)
+    game.db.sell[1].auto = false
+    game:openVendor()
+    local button, junk = game.env.ClothFlipSellButton, game.env.MerchantSellAllJunkButton
+    assert.are.same({ 37, 37 }, { button:GetSize() })
+    assert.are.same({ "RIGHT", junk, "LEFT", -8, 0 }, button.points[1])
+    assert.are.equal("2", button.count.text)
+    assert.is_false(button.icon.desaturated)
+    button.scripts.OnClick(button, "LeftButton")
+    game:advance(2)
+    game.ns.RefreshSellButton()
+    assert.are.equal("", button.count.text)
+    assert.is_true(button.icon.desaturated, "grey when there is nothing to sell")
+  end)
+
+  it("moves left of the repair buttons at a vendor who repairs", function()
+    local game = shop()
+    game.env.MerchantRepairAllButton.shown = true
+    game:openVendor()
+    game:advance(0.01)
+    local point = game.env.ClothFlipSellButton.points[1]
+    assert.are.same({ "RIGHT", game.env.MerchantRepairAllButton, "LEFT" }, { point[1], point[2], point[3] })
+  end)
+
+  it("sits beside the vendor's window on a client without the junk pouch", function()
+    local game = Game.new({ ah = false, junkButton = false })
+    game:openVendor()
+    local point = game.env.ClothFlipSellButton.points[1]
+    assert.are.same({ "TOPLEFT", game.env.MerchantFrame, "TOPRIGHT" }, { point[1], point[2], point[3] })
+  end)
+
   it("will not sell without a vendor's window", function()
     local game = shop()
     game:put(0, 1, BANDAGE, 20)

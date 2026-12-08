@@ -189,14 +189,30 @@ end
 
 -- ── The button beside the vendor's window ────────────────────────────────────────────────────────────────────────
 
+-- A square button like the game's "sell all junk" pouch, just left of it; a silk icon, the number of stacks it
+-- would sell in the corner, grey when there is nothing to sell. Without the pouch (an older vendor window), it sits
+-- beside the window instead.
+local ICON = "Interface\\Icons\\INV_Fabric_Silk_02"
+
 local function buildButton()
-  button = CreateFrame("Button", "ClothFlipSellButton", MerchantFrame or UIParent, "UIPanelButtonTemplate")
-  button:SetSize(170, 24)
-  if MerchantFrame then
-    button:SetPoint("TOPLEFT", MerchantFrame, "TOPRIGHT", 4, -40)
-  else
-    button:SetPoint("CENTER", 0, -200)
-  end
+  local junk = _G.MerchantSellAllJunkButton
+  button = CreateFrame("Button", "ClothFlipSellButton", MerchantFrame or UIParent)
+  local width, height = 36, 36
+  if junk and junk.GetSize then width, height = junk:GetSize() end
+  button:SetSize(width, height)
+  button.icon = button:CreateTexture(nil, "ARTWORK")
+  button.icon:SetAllPoints()
+  button.icon:SetTexture(ICON)
+  button.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) -- the icon's own edge trimmed, as the game's buttons do
+  button.border = button:CreateTexture(nil, "OVERLAY")
+  button.border:SetPoint("TOPLEFT", -2, 2)
+  button.border:SetPoint("BOTTOMRIGHT", 2, -2)
+  button.border:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+  button.border:SetTexCoord(0.2, 0.8, 0.2, 0.8)
+  button:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
+  button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  button.count = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+  button.count:SetPoint("BOTTOMRIGHT", -3, 3)
   button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   button:SetScript("OnClick", function(_, which)
     if which == "RightButton" then return ns.OpenSellSettings() end
@@ -205,16 +221,20 @@ local function buildButton()
   button:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine("ClothFlip: sell list")
-    local plan, value = ns.SellingNow(false)
-    if #plan == 0 then
-      GameTooltip:AddLine("Nothing from the list is in your bags.", 1, 1, 1)
+    if selling then
+      GameTooltip:AddLine("Selling…", 1, 1, 1)
     else
-      local counts = {}
-      for _, s in ipairs(plan) do counts[s.item] = (counts[s.item] or 0) + s.count end
-      for item, count in pairs(counts) do
-        GameTooltip:AddDoubleLine(ns.ItemName(item), count .. "x", 1, 1, 1, 1, 1, 1)
+      local plan, value = ns.SellingNow(false)
+      if #plan == 0 then
+        GameTooltip:AddLine("Nothing from the list is in your bags.", 1, 1, 1)
+      else
+        local counts = {}
+        for _, s in ipairs(plan) do counts[s.item] = (counts[s.item] or 0) + s.count end
+        for item, count in pairs(counts) do
+          GameTooltip:AddDoubleLine(ns.ItemName(item), count .. "x", 1, 1, 1, 1, 1, 1)
+        end
+        GameTooltip:AddLine("Click to sell. The vendor pays " .. ns.Money(value), 0.4, 1, 0.4)
       end
-      GameTooltip:AddLine("The vendor pays " .. ns.Money(value), 0.4, 1, 0.4)
     end
     GameTooltip:AddLine("Right-click: edit the list (/cf sell)", 0.6, 0.6, 0.6)
     GameTooltip:Show()
@@ -222,16 +242,33 @@ local function buildButton()
   button:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
+-- Left of the junk pouch; at a vendor who repairs, left of the repair buttons the game puts in the same strip.
+local function place()
+  local junk = _G.MerchantSellAllJunkButton
+  button:ClearAllPoints()
+  local leftmost = junk
+  for _, name in ipairs({ "MerchantGuildBankRepairButton", "MerchantRepairAllButton", "MerchantRepairItemButton" }) do
+    local other = _G[name]
+    if junk and other and other:IsShown() then leftmost = other end
+  end
+  if leftmost then
+    button:SetPoint("RIGHT", leftmost, "LEFT", -8, 0)
+  elseif MerchantFrame then
+    button:SetPoint("TOPLEFT", MerchantFrame, "TOPRIGHT", 4, -40)
+  else
+    button:SetPoint("CENTER", 0, -200)
+  end
+end
+
 function ns.RefreshSellButton()
   if not button or not merchantOpen then return end
-  if selling then
-    button:SetText("Selling…")
-    button:Disable()
-    return
-  end
-  button:Enable()
-  local plan, value = ns.SellingNow(false)
-  button:SetText(#plan > 0 and ("Sell list: " .. ns.Money(value)) or "Sell list: nothing")
+  local plan = selling and {} or ns.SellingNow(false)
+  local any = #plan > 0
+  button.count:SetText(any and tostring(#plan) or "")
+  button.icon:SetDesaturated(not any)
+  button.icon:SetAlpha(any and 1 or 0.5)
+  -- Grey, but still clickable for the right-click to the list.
+  button.empty = not any
 end
 
 local events = CreateFrame("Frame")
@@ -242,8 +279,12 @@ events:SetScript("OnEvent", function(_, event)
   if event == "MERCHANT_SHOW" then
     merchantOpen = true
     if not button then buildButton() end
+    place()
     button:Show()
     ns.RefreshSellButton()
+    C_Timer.After(0, function() -- the game shows or hides its repair buttons as the window opens
+      if button and merchantOpen then place() end
+    end)
     -- The Auto items, on their own, a moment after the window is up.
     C_Timer.After(0.3, function()
       if vendorStillOpen() and next(ns.SellRules(true)) then ns.SellNow(true) end
