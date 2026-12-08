@@ -87,7 +87,11 @@ local function newWidget(game)
     SetPushedTexture = function(self, t) self.pushed = self.pushed or newWidget(game); self.pushed.texture = t end,
     GetPushedTexture = function(self) return self.pushed end,
     SetHighlightTexture = function(self, t)
-      self.highlight = self.highlight or newWidget(game)
+      if not self.highlight then
+        self.highlight = newWidget(game)
+        self.highlight.kind, self.highlight.layer = "Texture", "HIGHLIGHT"
+        table.insert(self.regions, self.highlight) -- the game lists a button's state textures among its regions
+      end
       self.highlight.texture = t
     end,
     GetHighlightTexture = function(self) return self.highlight end,

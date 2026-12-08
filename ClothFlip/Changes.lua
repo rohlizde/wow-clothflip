@@ -3,6 +3,9 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.3.7", lines = {
+    "The sell button's gold glow shows only on hover, as the junk pouch's does.",
+  } },
   { version = "2.3.6", lines = {
     "The sell button wears the junk pouch's own frame, copied from it, so the two look the same.",
     "/cf look prints what the pouch's frame is made of, in case they still differ.",

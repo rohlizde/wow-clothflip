@@ -96,6 +96,7 @@ right-click to edit the list.
 After an update, the first login shows what is new since the version you last saw, once. `/cf changes` shows
 every version's notes again.
 
+- **2.3.7** The sell button's glow shows only on hover.
 - **2.3.6** The sell button copies the junk pouch's own frame; `/cf look` describes it.
 - **2.3.5** The sell button looks like the game's item slots.
 - **2.3.4** The sell button hides on the Buyback tab.

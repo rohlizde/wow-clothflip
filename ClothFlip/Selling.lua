@@ -241,10 +241,23 @@ local function isPouchPicture(junk, texture)
   return layer == "ARTWORK"
 end
 
+-- The button's own state textures (hover glow, pressed, normal, disabled): the game lists them among its regions
+-- too, but they belong only to their state, so they are set as states below, never copied as a fixed part.
+local function stateTextures(junk)
+  local states = {}
+  for _, part in ipairs({ "Normal", "Pushed", "Highlight", "Disabled" }) do
+    local get = junk["Get" .. part .. "Texture"]
+    local texture = get and get(junk)
+    if texture then states[texture] = true end
+  end
+  return states
+end
+
 local function dressLike(junk)
   local iconLike
+  local states = stateTextures(junk)
   for _, texture in ipairs({ junk:GetRegions() }) do
-    if texture.GetObjectType and texture:GetObjectType() == "Texture" then
+    if texture.GetObjectType and texture:GetObjectType() == "Texture" and not states[texture] then
       if isPouchPicture(junk, texture) then
         iconLike = iconLike or texture
       else

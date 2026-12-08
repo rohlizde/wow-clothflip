@@ -112,6 +112,9 @@ describe("Selling to vendors", function()
     assert.are.same({ "slot-dark@BACKGROUND", "edge-gold@OVERLAY" }, atlases, "the pouch's slot and edge")
     for _, t in ipairs(pictures) do assert.are_not.equal("pouch", t, "not the pouch picture") end
     assert.are.equal("glow", button.highlight.texture)
+    for _, region in ipairs(button.regions) do
+      assert.is_false(region.texture == "glow" and region ~= button.highlight, "the hover glow only on hover")
+    end
     assert.are.same({ "CENTER", button, "CENTER", 0, 0 }, button.icon.points[1], "our picture where the pouch's is")
     assert.are.same({ 33, 33 }, { button.icon:GetSize() })
     assert.are.equal("11", button.count.text)
