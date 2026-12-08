@@ -3,6 +3,9 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.3.4", lines = {
+    "The sell button hides on the vendor's Buyback tab, as the junk pouch does.",
+  } },
   { version = "2.3.3", lines = {
     "A gold coin on the sell button's corner, so it reads as selling, not buying.",
   } },

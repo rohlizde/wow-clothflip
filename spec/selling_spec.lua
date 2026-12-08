@@ -97,6 +97,22 @@ describe("Selling to vendors", function()
     assert.is_true(button.coin.desaturated)
   end)
 
+  it("hides on the Buyback tab and comes back on the vendor's tab", function()
+    local game = shop()
+    game:openVendor()
+    local button = game.env.ClothFlipSellButton
+    assert.is_true(button:IsShown())
+    game:merchantTab(2)
+    assert.is_false(button:IsShown())
+    game:merchantTab(1)
+    assert.is_true(button:IsShown())
+    game:merchantTab(2)
+    game:closeVendor()
+    game:openVendor() -- the game opens the vendor on its own tab
+    game:merchantTab(1)
+    assert.is_true(button:IsShown())
+  end)
+
   it("moves left of the repair buttons at a vendor who repairs", function()
     local game = shop()
     game.env.MerchantRepairAllButton.shown = true

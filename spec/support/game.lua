@@ -86,7 +86,18 @@ function Game.new(options)
   end
   env.UIParent = newWidget(game)
   env.DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) table.insert(game.chat, message) end }
-  env.hooksecurefunc = function() end
+  -- Runs fn after the named global function (or table's function), as the game does.
+  env.hooksecurefunc = function(a, b, c)
+    local owner, name, fn = env, a, b
+    if type(a) == "table" then owner, name, fn = a, b, c end
+    local original = owner[name]
+    if type(original) ~= "function" then return end
+    owner[name] = function(...)
+      local results = { original(...) }
+      fn(...)
+      return unpack(results)
+    end
+  end
   env.PlaySound = function() end
   env.SOUNDKIT = { RAID_WARNING = 8959 }
   env.GetMoneyString = nil -- ns.Money falls back to plain text: "1g 2s 3c"
@@ -117,6 +128,8 @@ function Game.new(options)
   env.NUM_BAG_SLOTS = 4
   env.MerchantFrame = newWidget(game)
   env.MerchantFrame.shown = false
+  env.MerchantFrame.selectedTab = 1
+  env.MerchantFrame_Update = function() end -- the game redraws the window on a tab switch
   if options.junkButton ~= false then
     env.MerchantSellAllJunkButton = newWidget(game) -- the game's "sell all junk" pouch
     env.MerchantSellAllJunkButton:SetSize(37, 37)
@@ -254,6 +267,12 @@ end
 function Game:openVendor()
   self.env.MerchantFrame.shown = true
   self:fire("MERCHANT_SHOW")
+end
+
+-- 1: the vendor's goods; 2: Buyback.
+function Game:merchantTab(tab)
+  self.env.MerchantFrame.selectedTab = tab
+  self.env.MerchantFrame_Update()
 end
 
 function Game:closeVendor()

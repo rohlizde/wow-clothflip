@@ -271,6 +271,18 @@ local function place()
   end
 end
 
+-- Only on the vendor's own tab: the Buyback tab hides it, as the game hides its junk pouch there.
+local function onMerchantTab()
+  local tab = MerchantFrame and (MerchantFrame.selectedTab
+    or (PanelTemplates_GetSelectedTab and PanelTemplates_GetSelectedTab(MerchantFrame)))
+  return tab == nil or tab == 1
+end
+
+local function showOrHide()
+  if not button then return end
+  button:SetShown(merchantOpen and onMerchantTab())
+end
+
 function ns.RefreshSellButton()
   if not button or not merchantOpen then return end
   local plan = selling and {} or ns.SellingNow(false)
@@ -300,9 +312,13 @@ pcall(events.RegisterEvent, events, "BAG_UPDATE_DELAYED")
 events:SetScript("OnEvent", function(_, event)
   if event == "MERCHANT_SHOW" then
     merchantOpen = true
-    if not button then buildButton() end
+    if not button then
+      buildButton()
+      -- The game redraws the vendor's window on every tab switch.
+      if _G.MerchantFrame_Update then hooksecurefunc("MerchantFrame_Update", showOrHide) end
+    end
     place()
-    button:Show()
+    showOrHide()
     ns.RefreshSellButton()
     C_Timer.After(0, function() -- the game shows or hides its repair buttons as the window opens
       if button and merchantOpen then place() end
