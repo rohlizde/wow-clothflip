@@ -1,11 +1,11 @@
 # ClothFlip statistics: specification for approval
 
-**Status:** draft 1. No addon code exists for this function yet. The planned version is 2.5.0.
+**Status:** draft 2. You approved the answers in section 9. The pictures are new. No addon code exists for this function yet. The planned version is 2.5.0.
 
 ClothFlip will record each purchase, each craft and each sale. A new **Statistics** page will show the profit for a
 day, a week, a month and all time. You can select one material or all materials.
 
-**Your task:** look at the pictures, read the rules, and answer the three questions at the end.
+**Your task:** look at the new pictures in section 2 and approve them, or tell us what to change.
 
 ## 1. Your example
 
@@ -24,7 +24,14 @@ This is the page for that example:
 
 Open the page in Esc > Options > AddOns > ClothFlip > **Statistics**, or type `/cf stats`.
 
-The pictures come from a mock-up with sample data. The game will draw its own buttons, font and coins.
+The page has the look of the newer WoW windows: a dark metal frame, item icons, gold tabs and red buttons.
+
+The pictures come from a mock-up with sample data. Its icons are drawn by hand, and its font is only similar to the
+game font. In the game, the page uses the real game font, item icons, coins, tabs and buttons. If WoW Forever does not
+have one of the newer controls, the page uses the older control.
+
+The page opens with the material that you selected last. The first time, it opens with the material that you bought
+last. For you, this is usually Silk Cloth.
 
 | Control | Function |
 |---|---|
@@ -33,13 +40,15 @@ The pictures come from a mock-up with sample data. The game will draw its own bu
 | **Material list** | Selects all materials or one material. The list contains each material in the history |
 | **Summary, History** | Shows the totals, or each recorded event |
 
-The five boxes show these values:
+The panel at the top shows the flow from the purchase to the profit:
 
-- **Spent**: the money that you paid for materials in the period.
-- **Earned**: the money that vendors paid you in the period.
+- **Bought**: the pieces that you bought in the period, and the money spent.
+- **Crafted**: the products that you made in the period, the total crafting time, and the average time for each craft.
+- **Sold**: the pieces that you sold in the period, and the money earned.
 - **Profit**: the money earned, minus the cost of the pieces that you sold.
-- **Crafting time**: the time that you used to craft in the period.
-- **Not sold yet (cost)**: the cost of the materials and products that you have now. The period does not change this value.
+
+Below the panel, **Not sold yet** shows the cost of the materials and products that you have now. The period does not
+change this value.
 
 ### Week, all materials
 
@@ -53,7 +62,7 @@ A loss is red, has a minus sign, and points down.
 
 ### All time, all materials
 
-The chart shows one bar for each month, for the last 12 months. The boxes and the table include the full history.
+The chart shows one bar for each month, for the last 12 months. The panel and the table include the full history.
 
 ![All-time view for all materials, with one bar for each month](alltime-all.png)
 
@@ -85,7 +94,7 @@ The newest event is at the top.
 2. **Profit belongs to the day of the sale.** If you buy on Monday and sell on Tuesday, Monday shows the money spent.
    Tuesday shows the money earned and the profit.
 3. **Profit is not always "earned minus spent".** Pieces that you did not sell are not a loss. Their cost is in
-   **Not sold yet (cost)**.
+   **Not sold yet**.
 4. **Bought pieces come first.** If you also have cloth from other sources, ClothFlip assumes that a craft uses the
    bought cloth first.
 5. **Other cloth is not in the statistics.** If too few bought pieces remain for a craft, ClothFlip does not record
@@ -94,7 +103,8 @@ The newest event is at the top.
    proportion to their cost.
 7. **Other reagents.** If a recipe also uses a reagent that you did not buy with ClothFlip, its cost is not known.
    The page puts a `*` next to that product and explains that the real profit is lower.
-8. **Time.** ClothFlip measures the time from the start of the first cast to the end of the last craft. This time
+8. **Time.** ClothFlip records the crafting time of each batch, for example 50 Heavy Silk Bandages in 2m 34s. It
+   measures the time from the start of the first cast to the end of the last craft. This time
    includes the short pauses between crafts.
 9. **Rounding.** ClothFlip keeps exact times and rounds only the value on the page. Half a second rounds up.
    Money is always in full copper.
@@ -124,7 +134,7 @@ not change.
 
 ## 7. Not in this version
 
-- Sales in the auction house (see question 2).
+- Sales in the auction house. See the draft in [auction-sales.md](auction-sales.md).
 - Items that you trade or send by mail to other players.
 - Export to a file, and profit for each hour of crafting.
 
@@ -137,14 +147,13 @@ not change.
 - You must do the last test in the game. The simulated game cannot show windows. It also cannot prove how WoW Forever
   reports the reagents of a recipe, or a sale by hand.
 
-## 9. Questions for you
+## 9. Your decisions
 
-If you approve without answers, we use the recommended answers.
+| Question | Your answer |
+|---|---|
+| Is "Heavy Silk Cloth" the item Heavy Silk Bandage? | Yes |
+| Must this version record sales in the auction house? | No. A draft for later approval is in [auction-sales.md](auction-sales.md) |
+| Must a sale by hand to a vendor count? | Yes |
+| Must ClothFlip record the time to craft? | Yes. See section 4, rule 8 |
 
-1. **Is "Heavy Silk Cloth" the item Heavy Silk Bandage?** Your numbers agree with it: 2 Silk Cloth for each bandage, and
-   4s from the vendor. *Recommended: yes.*
-2. **Must this version also record sales in the auction house?** Your example uses a vendor. Auction sales need the
-   data from your mailbox, and the auction house keeps 5%. Until ClothFlip records them, a material that you sell again
-   in the auction house stays in **Not sold yet**. *Recommended: no, add them in the next version.*
-3. **Must a sale by hand to a vendor count?** If it does not, those pieces stay in **Not sold yet**.
-   *Recommended: yes.*
+**Still open:** your approval of the new pictures in section 2.
