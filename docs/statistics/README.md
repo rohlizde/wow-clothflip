@@ -1,11 +1,11 @@
 # ClothFlip statistics: specification for approval
 
-**Status:** draft 2. You approved the answers in section 9. The pictures are new. No addon code exists for this function yet. The planned version is 2.5.0.
+**Status:** draft 3. You approved the answers in section 9. The page has the first look again, with a clean font. No addon code exists for this function yet. The planned version is 2.5.0.
 
 ClothFlip will record each purchase, each craft and each sale. A new **Statistics** page will show the profit for a
 day, a week, a month and all time. You can select one material or all materials.
 
-**Your task:** look at the new pictures in section 2 and approve them, or tell us what to change.
+**Your task:** look at the pictures in section 2 and approve them, or tell us what to change.
 
 ## 1. Your example
 
@@ -24,11 +24,11 @@ This is the page for that example:
 
 Open the page in Esc > Options > AddOns > ClothFlip > **Statistics**, or type `/cf stats`.
 
-The page has the look of the newer WoW windows: a dark metal frame, item icons, gold tabs and red buttons.
+The page uses the narrow, plain font that the game uses for chat (Arial Narrow). It does not use the decorative font of
+the game titles. The other ClothFlip pages do not change.
 
-The pictures come from a mock-up with sample data. Its icons are drawn by hand, and its font is only similar to the
-game font. In the game, the page uses the real game font, item icons, coins, tabs and buttons. If WoW Forever does not
-have one of the newer controls, the page uses the older control.
+The pictures come from a mock-up with sample data. Its font is only similar to the game font. The game will draw its own
+buttons and coins.
 
 The page opens with the material that you selected last. The first time, it opens with the material that you bought
 last. For you, this is usually Silk Cloth.
@@ -40,15 +40,13 @@ last. For you, this is usually Silk Cloth.
 | **Material list** | Selects all materials or one material. The list contains each material in the history |
 | **Summary, History** | Shows the totals, or each recorded event |
 
-The panel at the top shows the flow from the purchase to the profit:
+The five boxes show these values:
 
-- **Bought**: the pieces that you bought in the period, and the money spent.
-- **Crafted**: the products that you made in the period, the total crafting time, and the average time for each craft.
-- **Sold**: the pieces that you sold in the period, and the money earned.
+- **Spent**: the money that you paid for materials in the period.
+- **Earned**: the money that vendors paid you in the period.
 - **Profit**: the money earned, minus the cost of the pieces that you sold.
-
-Below the panel, **Not sold yet** shows the cost of the materials and products that you have now. The period does not
-change this value.
+- **Crafting time**: the time that you used to craft in the period, and the average time for each craft.
+- **Not sold yet (cost)**: the cost of the materials and products that you have now. The period does not change this value.
 
 ### Week, all materials
 
@@ -62,7 +60,7 @@ A loss is red, has a minus sign, and points down.
 
 ### All time, all materials
 
-The chart shows one bar for each month, for the last 12 months. The panel and the table include the full history.
+The chart shows one bar for each month, for the last 12 months. The boxes and the table include the full history.
 
 ![All-time view for all materials, with one bar for each month](alltime-all.png)
 
@@ -156,4 +154,4 @@ not change.
 | Must a sale by hand to a vendor count? | Yes |
 | Must ClothFlip record the time to craft? | Yes. See section 4, rule 8 |
 
-**Still open:** your approval of the new pictures in section 2.
+**Still open:** your approval of the pictures in section 2.

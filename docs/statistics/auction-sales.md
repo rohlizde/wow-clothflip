@@ -17,7 +17,7 @@ calculation rules. This document describes only the differences.
 
 The example does not include a deposit. See rule 4.
 
-![Day view of an auction sale: bought, sold by auction, received, profit](auction-silk.png)
+![Day view of an auction sale: spent 1g 90s, earned 2g 37s 50c, profit 47s 50c](auction-silk.png)
 
 ## 2. What ClothFlip records
 
@@ -44,8 +44,8 @@ The example does not include a deposit. See rule 4.
 
 ## 4. Changes to the page
 
-- The flow shows **Sold by auction** and **Received** when all sales in the period are auction sales.
-- If the period has vendor sales and auction sales, **Sold** shows the total. The table has one row for each type of sale.
+- **Earned** shows the total money from vendors and auctions, after the auction cut.
+- The table has one row for each type of sale. The row **Auction house** shows the auction sales.
 - The history shows the three new events. The auction cut is in the tooltip.
 
 ## 5. Limits
