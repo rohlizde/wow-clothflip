@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>ClothFlip statistics mock-up</title>
+<meta name="claude:search" content="Interactive mock-up of a statistics page inside a World of Warcraft addon's settings window. A person switches between day, week, month and all time, picks a material, and sees money spent, money earned, profit and crafting time as tiles, a bar chart and a table. Dark game-style window with gold text.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&display=swap">
+<style>
+:root{color-scheme:dark;--gold:#ffd100;--ink:#f3efe6;--dim:#a59d8d;--line:#4a4237;--panel:#15130f;--loss:#ff7a66;--bar:#c99a1e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#2b2620;color:var(--ink);font:15px/1.4 Marcellus,"Friz Quadrata",Georgia,serif;padding:20px 16px;font-variant-numeric:lining-nums tabular-nums}
+#win{max-width:940px;margin:auto;background:var(--panel);border:2px solid #7d6b45;border-radius:8px;box-shadow:0 0 0 1px #000,0 14px 40px #0009;overflow:hidden}
+#cap{text-align:center;color:var(--gold);padding:7px;background:#2c2519;border-bottom:1px solid #7d6b45}
+#in{display:grid;grid-template-columns:170px minmax(0,1fr)}
+nav{border-right:1px solid var(--line);padding:14px 8px;color:var(--gold)}
+nav div{padding:5px 10px}nav .s{padding-left:26px;color:var(--ink)}nav .on{background:#5a4615;border-radius:3px;color:#fff}
+main{padding:16px 20px 20px}
+h1{font-size:20px;font-weight:400;color:var(--gold);margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.g{display:flex;gap:4px;align-items:center}
+button,select{font:inherit;color:var(--gold);background:linear-gradient(#6b1a12,#430d08);border:1px solid #8d7443;border-radius:4px;padding:5px 12px;min-height:32px;cursor:pointer}
+select{background:#26221b;color:var(--ink);min-width:170px}
+button[aria-pressed=true]{background:linear-gradient(#8a6a17,#5a4410);color:#fff}
+button:disabled{color:#8b8375;background:#2b2822;cursor:default}
+:focus-visible{outline:2px solid #fff}
+#when{min-width:172px;text-align:center}
+#tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0 14px}
+#tiles div{background:#211d17;border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+#tiles span{display:block;color:var(--dim);font-size:13px}#tiles b{font-weight:400;font-size:17px;white-space:nowrap}
+h2{font-size:14px;font-weight:400;color:var(--gold);margin:0 0 4px}
+#chart{position:relative;height:150px;margin-bottom:14px}svg{width:100%;height:100%;display:block}
+svg text{fill:var(--dim);font-size:12px}
+#tip{position:absolute;top:0;pointer-events:none;background:#000;border:1px solid #8d7443;border-radius:4px;padding:3px 8px;font-size:13px;white-space:nowrap;transform:translateX(-50%)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+th{color:var(--gold);font-weight:400;border-bottom:1px solid var(--line)}
+th,td{padding:4px 5px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+tbody tr:nth-child(even){background:#ffffff0a}.p td:first-child{padding-left:20px;color:var(--dim)}
+.t td{border-top:1px solid #7d6b45}.l{text-align:left!important}
+.loss{color:var(--loss)}.c{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 3px 0 1px;box-shadow:inset -1px -1px 1px #0007}
+.c:last-child{margin-right:0}.cg{background:#ffce2e}.cs{background:#cfd3d8}.cc{background:#c97842}
+#note{max-width:940px;margin:12px auto 0;color:#cfc6b4;font-size:14px}
+@media(max-width:720px){#in{grid-template-columns:1fr}nav{display:none}main{padding:14px 12px}#tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<div id="win"><div id="cap">Options</div><div id="in">
+<nav><div>AddOns</div><div>ClothFlip</div><div class="s">Selling</div><div class="s">Crafting</div><div class="s on">Statistics</div></nav>
+<main><h1>ClothFlip - statistics</h1>
+<div class="row"><div class="g" id="periods"></div><div class="g"><button id="prev" aria-label="Earlier">&lt;</button><div id="when"></div><button id="next" aria-label="Later">&gt;</button></div></div>
+<div class="row"><select id="mat" aria-label="Material"></select><div class="g" id="views"></div></div>
+<div id="tiles"></div>
+<div id="sum"><h2 id="ct"></h2><div id="chart"><svg role="img" aria-label="Profit bars"></svg><div id="tip" hidden></div></div></div>
+<div class="scroll"><table id="tab"></table></div>
+</main></div></div>
+<p id="note">Mock-up with sample data. Friday 25 December 2026 with Silk Cloth selected is the example from the request.</p>
+<script>{
+const $=i=>document.getElementById(i),DAY=864e5,TODAY=new Date(2026,11,25);
+const MAT={wool:'Wool Cloth',silk:'Silk Cloth',mage:'Mageweave Cloth'};
+const PROD={wool:['Heavy Wool Bandage',200],silk:['Heavy Silk Bandage',400],mage:['Heavy Mageweave Bandage',600]};
+// Sample: month, day, material, pieces bought, copper each, made, sold, seconds per craft
+const S=[[10,18,'wool',120,70,60,60,3.05],[10,25,'silk',80,180,40,40,3.1],[11,3,'silk',200,172,100,100,3.08],[11,14,'mage',100,310,50,50,3.09],
+[11,22,'silk',160,185,80,80,3.07],[12,2,'silk',120,178,60,60,3.08],[12,5,'wool',80,65,40,40,3.06],[12,9,'mage',80,262,40,40,3.1],[12,12,'silk',200,184,100,100,3.07],
+[12,16,'mage',60,255,30,30,3.08],[12,19,'silk',140,181,70,70,3.09],[12,21,'wool',100,72,50,50,3.06],[12,22,'silk',160,176,80,80,3.07],[12,23,'mage',40,322,20,20,3.1],[12,24,'silk',60,188,30,30,3.08],
+[12,25,'silk',100,190,50,50,3.07],[12,25,'mage',60,260,30,20,3.09]];
+const H=[];S.forEach(([m,d,k,n,u,made,sold,s],i)=>{const h=i==16?19:17;
+ H.push({t:new Date(2026,m-1,d,h,12),e:'Bought',k,n,v:n*u},{t:new Date(2026,m-1,d,h,20),e:'Made',k,n:made,s:made*s},{t:new Date(2026,m-1,d,h,41),e:'Sold',k,n:sold,v:sold*PROD[k][1]})});
+H.sort((a,b)=>a.t-b.t);
+// First in, first out: the oldest pieces are used first.
+const raw={},goods={};
+const take=(lots,n)=>{let c=0;while(n>0&&lots.length){const l=lots[0],q=Math.min(n,l.n),x=q==l.n?l.c:Math.floor(l.c*q/l.n+.5);c+=x;l.c-=x;l.n-=q;n-=q;if(!l.n)lots.shift()}return c};
+for(const x of H){const r=raw[x.k]??=[],g=goods[x.k]??=[];
+ if(x.e=='Bought')r.push({n:x.n,c:x.v});else if(x.e=='Made'){x.c=take(r,x.n*2);g.push({n:x.n,c:x.c})}else{x.c=take(g,x.n);x.p=x.v-x.c}}
+const st={per:'Day',at:TODAY,mat:'silk',view:'Summary'};
+const D=(y,m,d)=>new Date(y,m,d),add=(t,n)=>D(t.getFullYear(),t.getMonth(),t.getDate()+n);
+const range=()=>{const a=st.at,y=a.getFullYear(),m=a.getMonth();
+ if(st.per=='Day')return[a,add(a,1)];if(st.per=='Week'){const s=add(a,-((a.getDay()+6)%7));return[s,add(s,7)]}
+ if(st.per=='Month')return[D(y,m,1),D(y,m+1,1)];return[D(2000,0,1),D(2100,0,1)]};
+const f=(t,o)=>t.toLocaleDateString('en-GB',o);
+const money=c=>{const neg=c<0;c=Math.abs(Math.round(c));const a=[[Math.floor(c/1e4),'g'],[Math.floor(c/100)%100,'s'],[c%100,'c']].filter(x=>x[0]);
+ const s=a.length?a.map(([n,k])=>`${n}<i class="c c${k}" role="img" aria-label="${k}"></i>`).join(''):'0<i class="c cc" role="img" aria-label="c"></i>';return neg?`<span class="loss">-${s}</span>`:s};
+const plain=c=>money(c).replace(/<i[^>]*label="(.)"><\/i>/g,'$1 ').replace(/<[^>]*>/g,'').trim();
+const time=s=>{s=Math.floor(+s.toFixed(3)+.5);const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return(h?h+'h ':'')+(h||m?m+'m ':'')+s%60+'s'};
+const sum=(l,e,k)=>l.filter(x=>x.e==e).reduce((a,x)=>a+x[k],0);
+const pick=(a,b)=>H.filter(x=>x.t>=a&&x.t<b&&(st.mat=='all'||x.k==st.mat));
+const stock=()=>Object.keys(MAT).filter(k=>st.mat=='all'||k==st.mat).reduce((a,k)=>a+[...raw[k],...goods[k]].reduce((q,l)=>q+l.c,0),0);
+let bars=[];
+function draw(){
+ for(const[id,l,k]of[['periods',['Day','Week','Month','All time'],'per'],['views',['Summary','History'],'view']]){
+  $(id).innerHTML=l.map(x=>`<button id="b-${x.replace(' ','')}" aria-pressed="${st[k]==x}">${x}</button>`).join('');[...$(id).children].forEach((b,i)=>b.onclick=()=>{st[k]=l[i];if(k=='per')st.at=TODAY;draw()})}
+ const[a,b]=range(),l=pick(a,b);
+ $('when').textContent=st.per=='Day'?f(a,{weekday:'short',day:'numeric',month:'short',year:'numeric'}):st.per=='Week'?f(a,{day:'numeric',month:'short'})+' to '+f(add(b,-1),{day:'numeric',month:'short',year:'numeric'}):st.per=='Month'?f(a,{month:'long',year:'numeric'}):'Since '+f(H[0].t,{day:'numeric',month:'short',year:'numeric'});
+ $('next').disabled=st.per=='All time'||b>TODAY;$('prev').disabled=st.per=='All time'||a<=H[0].t;
+ $('tiles').innerHTML=[['Spent',money(sum(l,'Bought','v'))],['Earned',money(sum(l,'Sold','v'))],['Profit',money(sum(l,'Sold','p'))],['Crafting time',time(sum(l,'Made','s'))],['Not sold yet (cost)',money(stock())]].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+ $('sum').hidden=st.view=='History';
+ if(st.view=='History'){
+  $('tab').innerHTML='<thead><tr><th>Time</th><th class="l">Event</th><th class="l">Item</th><th>Pieces</th><th>Crafting time</th><th>Money</th><th>Profit</th></tr></thead><tbody>'+[...l].reverse().map(x=>`<tr><td>${f(x.t,{day:'numeric',month:'short'})} ${x.t.toTimeString().slice(0,5)}</td><td class="l">${x.e}</td><td class="l">${x.e=='Bought'?MAT[x.k]:PROD[x.k][0]}</td><td>${x.n}</td><td>${x.s?time(x.s):''}</td><td>${x.e=='Bought'?money(-x.v):x.v?money(x.v):''}</td><td>${x.p!=null?money(x.p):''}</td></tr>`).join('')+'</tbody>';return}
+ const ks=Object.keys(MAT).filter(k=>l.some(x=>x.k==k));
+ const cells=q=>[sum(q,'Bought','n'),money(sum(q,'Bought','v')),sum(q,'Made','n'),time(sum(q,'Made','s')),sum(q,'Sold','n'),money(sum(q,'Sold','v')),money(sum(q,'Sold','p'))];
+ $('tab').innerHTML='<thead><tr>'+['Item','Bought','Spent','Made','Time','Sold','Earned','Profit'].map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>'+ks.map(k=>{const c=cells(l.filter(x=>x.k==k));
+  return`<tr><td>${MAT[k]}</td><td>${c[0]}</td><td>${c[1]}</td><td></td><td></td><td></td><td></td><td></td></tr><tr class="p"><td>${PROD[k][0]}</td><td></td><td></td>${c.slice(2).map(x=>`<td>${x}</td>`).join('')}</tr>`}).join('')
+  +(st.mat=='all'&&ks.length?(c=>`<tr class="t"><td>All materials</td><td></td><td>${c[1]}</td><td></td><td>${c[3]}</td><td></td><td>${c[5]}</td><td>${c[6]}</td></tr>`)(cells(l)):'')+(ks.length?'':'<tr><td colspan="8">Nothing recorded in this period.</td></tr>')+'</tbody>';
+ bars=[];
+ if(st.per=='All time'){for(let m=D(2026,9,1);m<=TODAY;m=D(m.getFullYear(),m.getMonth()+1,1))bars.push([m,D(m.getFullYear(),m.getMonth()+1,1),f(m,{month:'short'}),1,f(m,{month:'long',year:'numeric'})])}
+ else{const s=st.per=='Day'?add(a,-6):a,e=b;for(let d=s;d<e;d=add(d,1))bars.push([d,add(d,1),st.per=='Month'?(d.getDate()%5==1&&d.getDate()<31?''+d.getDate():''):f(d,{weekday:'short',day:'numeric'}),st.per!='Day'||+d==+a,f(d,{weekday:'short',day:'numeric',month:'short'})])}
+ $('ct').textContent='Profit per '+(st.per=='All time'?'month':'day')+(st.per=='Day'?', last 7 days':'');chart()}
+function chart(){const s=document.querySelector('svg'),W=s.clientWidth,h=150;if(!W)return;
+ const v=bars.map(b=>sum(pick(b[0],b[1]),'Sold','p')),hi=Math.max(...v,1),lo=Math.min(...v,0),top=20,bot=h-(lo<0?38:22),y=x=>top+(hi-x)/(hi-lo)*(bot-top),w=W/bars.length,bw=Math.min(w-4,42);
+ s.setAttribute('viewBox',`0 0 ${W} ${h}`);const best=v.indexOf(Math.max(...v)),worst=v.indexOf(Math.min(...v)),now=bars.findIndex(b=>b[3]);
+ s.innerHTML=bars.map((b,i)=>{const x=i*w+(w-bw)/2,Y=y(Math.max(v[i],0)),H2=Math.abs(y(v[i])-y(0)),show=v[i]&&(bars.length<13||i==best||(i==worst&&v[i]<0));
+ return`<rect x="${x}" y="${Y}" width="${bw}" height="${v[i]?Math.max(H2,2):0}" rx="3" fill="var(--${v[i]<0?'loss':'bar'})" opacity="${b[3]?1:.45}"/>`+(show?`<text x="${x+bw/2}" y="${v[i]<0?Y+H2+13:Y-5}" text-anchor="middle" style="fill:var(--ink)">${plain(v[i])}</text>`:'')+`<text x="${x+bw/2}" y="${h-4}" text-anchor="middle">${b[2]}</text><rect data-i="${i}" x="${i*w}" y="0" width="${w}" height="${h}" fill="transparent"/>`}).join('')+`<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#7d6b45"/>`;
+ s.onpointermove=e=>{const i=e.target.dataset?.i;$('tip').hidden=i==null;if(i!=null){$('tip').innerHTML=bars[i][4]+': '+money(v[i]);$('tip').style.left=Math.min(Math.max((+i+.5)*w,80),W-80)+'px'}};s.onpointerleave=()=>$('tip').hidden=true}
+$('mat').innerHTML='<option value="all">All materials</option>'+Object.entries(MAT).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('mat').value=st.mat;
+$('mat').onchange=e=>{st.mat=e.target.value;draw()};
+const go=n=>{const a=st.at;st.at=st.per=='Month'?D(a.getFullYear(),a.getMonth()+n,1):add(a,n*(st.per=='Week'?7:1));if(st.at>TODAY)st.at=TODAY;draw()};
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+draw();const ro=new ResizeObserver(chart);ro.observe($('chart'));
+}</script></body></html>
