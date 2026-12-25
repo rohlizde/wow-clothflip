@@ -196,6 +196,8 @@ local function cmd(input)
     if rest:lower() == "now" then ns.SellNow(false) else ns.OpenSellSettings() end
   elseif word == "craft" or word == "crafting" then
     ns.CraftCommand(rest)
+  elseif word == "stats" or word == "statistics" then
+    if rest:lower() == "reset" then ns.AskClearHistory() else ns.OpenStatistics() end
   elseif word == "changes" or word == "new" then
     ns.ShowChanges()
   elseif word == "record" then
@@ -213,6 +215,7 @@ local function cmd(input)
     ns.Print("/cf reagents: the reagent list and suggested prices · /cf profit 20")
     ns.Print("/cf sell: the sell list for vendors · /cf sell now: sell it at an open vendor")
     ns.Print("/cf craft: the crafting time left beside the profession window · /cf craft on|off")
+    ns.Print("/cf stats: what you bought, crafted and sold, and the profit · /cf stats reset")
     ns.Print("/cf changes: what changed in each version")
     ns.Print("/cf record: keep every auction house step, to send me when something goes wrong · /cf record clear")
   end
@@ -245,6 +248,7 @@ events:SetScript("OnEvent", function(_, event, arg)
     ns.BuildSettings()
     ns.BuildSellSettings()
     ns.BuildCraftSettings()
+    ns.BuildStatistics()
     SLASH_CLOTHFLIP1, SLASH_CLOTHFLIP2 = "/clothflip", "/cf"
     SlashCmdList.CLOTHFLIP = cmd
     BINDING_HEADER_CLOTHFLIP = "ClothFlip"
@@ -263,5 +267,6 @@ events:SetScript("OnEvent", function(_, event, arg)
   elseif event == "GET_ITEM_INFO_RECEIVED" then
     if ns.Refresh then ns.Refresh() end -- the item's name has arrived
     ns.ReagentsChanged()
+    ns.RefreshStatistics()
   end
 end)

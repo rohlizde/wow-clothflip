@@ -101,11 +101,28 @@ interrupted, and for a single craft.
 
 Switch it off or on in Esc > Options > AddOns > ClothFlip > Crafting, or with `/cf craft off` and `/cf craft on`.
 
+## Statistics
+
+ClothFlip keeps what you buy with it, what you craft from that, and what you sell to vendors, and shows the money
+spent and earned, the profit and the crafting time: Esc > Options > AddOns > ClothFlip > **Statistics**, or
+`/cf stats`. Choose a day, a week, a month or all time, and one material or all of them; **History** lists every event.
+
+- Profit is counted on the day you sell, against what those pieces cost. What you have not sold yet is shown apart.
+- The oldest bought pieces are used first. Cloth you did not buy with ClothFlip is left out.
+- Sales by the sell button, by Auto, or by right-clicking an item at a vendor count. Dragging an item onto the vendor
+  is not seen. Buying an item back undoes its sale.
+- Right-click a row to take pieces out that you used, gave away or destroyed. `/cf stats reset` starts again.
+- It is saved when you log out or `/reload`, per realm, for all your characters together.
+
+The rules in full: [docs/statistics](docs/statistics/README.md).
+
 ## Changes
 
 After an update, the first login shows what is new since the version you last saw, once. `/cf changes` shows
 every version's notes again.
 
+- **2.5.0** Statistics: what you bought, crafted and sold, the profit and the crafting time, by day, week, month and
+  all time. A purchase confirmed just after the auction house closes is no longer lost.
 - **2.4.0** Crafting time left beside the profession window, with its own on/off setting.
 - **2.3.9** The gold coin is gone.
 - **2.3.8** Greyed like the pouch when empty, not faded.

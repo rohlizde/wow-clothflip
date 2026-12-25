@@ -46,6 +46,8 @@ local function slotInfo(bag, slot)
   return item and { item = item, count = count, locked = locked, noValue = noValue } or nil
 end
 
+ns.SlotInfo = slotInfo
+
 local function bagStacks()
   local stacks = {}
   local numSlots = container().GetContainerNumSlots or _G.GetContainerNumSlots
@@ -60,6 +62,8 @@ local function bagStacks()
   end
   return stacks
 end
+
+ns.BagStacks = bagStacks
 
 function ns.SellRules(autoOnly)
   local rules = {}

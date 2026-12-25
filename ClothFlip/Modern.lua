@@ -47,7 +47,37 @@ local function dropQuote()
   quote, ns.buyLabel = nil, nil
 end
 
+-- Purchases sent whose answer has not come: given up on after a while, or the auction house was closed first.
+-- Counted after all if the game's answer still comes.
+local late = {}
+local LATE = 30 -- seconds an answer may take
+
+local function expectLate(item, quantity, total, auctionID)
+  table.insert(late, { item = item, quantity = quantity, total = total, auctionID = auctionID, at = GetTime() })
+end
+
+-- The purchase a late answer is about: the auction it names, else the oldest of that item (or of any).
+local function takeLate(auctionID, item)
+  for i = #late, 1, -1 do
+    if GetTime() - late[i].at >= LATE then table.remove(late, i) end
+  end
+  for i, l in ipairs(late) do
+    if auctionID and l.auctionID == auctionID then return table.remove(late, i) end
+  end
+  for i, l in ipairs(late) do
+    if (not auctionID or not l.auctionID) and (not item or l.item == item) then return table.remove(late, i) end
+  end
+end
+
 function Modern.Reset()
+  if quote and quote.confirming then
+    expectLate(quote.itemId, quote.quantity, quote.total)
+    quote, ns.buyLabel = nil, nil -- already confirmed: nothing to cancel
+  end
+  for id, deal in pairs(buying) do
+    ns.spent = ns.spent - deal.buyout
+    expectLate(deal.item, deal.count, deal.buyout, id)
+  end
   dropQuote()
   watching, waiting, asked, rows = false, false, nil, nil
   buying, ns.view = {}, {}
@@ -214,13 +244,13 @@ local function bought()
   ns.spent = ns.spent + quote.total
   ns.Print(("bought %d %s for %s (%s each)."):format(
     quote.quantity, ns.ItemName(), ns.Money(quote.total), ns.Money(quote.unit)))
+  ns.RecordPurchase(quote.itemId, quote.quantity, quote.total)
   quote, rows, ns.view, ns.buyLabel = nil, nil, {}, nil
   ns.SetStatus("Bought. Looking again…")
   send() -- at once: the game confirmed it, nothing is in flight any more
 end
 
 local confirms = 0
-local late -- a purchase given up on; counted after all if "You won an auction" comes late
 local ANSWER_WAIT = 4 -- seconds to wait for "You won an auction" before saying nothing came
 
 function confirm()
@@ -234,7 +264,7 @@ function confirm()
   C_Timer.After(ANSWER_WAIT, function()
     if confirms ~= mine or not (quote and quote.confirming) then return end
     if quote.retry then return quote.retry() end -- the re-buy at the new price was not taken: ask for a press
-    late = { quantity = quote.quantity, total = quote.total, at = GetTime() }
+    expectLate(quote.itemId, quote.quantity, quote.total)
     dropQuote()
     ns.Print("|cffff6060not bought:|r the game did not confirm it. Looking again.")
     send()
@@ -285,6 +315,7 @@ function Modern.Buy()
     return ns.SetStatus(("Asking the price of %d…"):format(deal.count))
   end
   table.remove(ns.view.deals, 1)
+  deal.item = ClothFlipDB.item
   buying[deal.auctionID] = deal
   ns.spent = ns.spent + deal.buyout -- given back if the purchase fails
   ah("PlaceBid", deal.auctionID, deal.buyout)
@@ -294,7 +325,7 @@ function Modern.Buy()
     if buying[deal.auctionID] then
       buying[deal.auctionID] = nil
       ns.spent = ns.spent - deal.buyout
-      late = { quantity = deal.count, total = deal.buyout, at = GetTime() }
+      expectLate(deal.item, deal.count, deal.buyout, deal.auctionID)
       ns.Print("|cffff6060not bought:|r the game did not confirm it. Looking again.")
       send()
     end
@@ -320,45 +351,58 @@ end
 -- "You won an auction for Silk Cloth (x12)": the one sure sign a purchase went through.
 local function wonMessage(msg)
   if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return false end
-  local name = ns.ItemName()
-  local won = (ERR_AUCTION_WON_S or "You won an auction for %s"):format(name or "")
-  return name ~= nil and msg:sub(1, #won) == won
+  local function isAbout(item)
+    local name = ns.ItemName(item)
+    local won = (ERR_AUCTION_WON_S or "You won an auction for %s"):format(name or "")
+    return name ~= nil and msg:sub(1, #won) == won
+  end
+  if isAbout(ClothFlipDB.item) then return true, ClothFlipDB.item end
+  for _, l in ipairs(late) do
+    if isAbout(l.item) then return true, l.item end
+  end
+  return false
 end
 
 -- The game says a purchase went through. Clients differ in which signal they send (an event, or only the chat
 -- line), and some send two for one purchase: the first counts, the others within a moment are the same purchase.
 local lastWon = -10
 
+local function stackBought(deal)
+  lastWon = GetTime()
+  ns.Print(("bought %d %s for %s (%s each)."):format(
+    deal.count, ns.ItemName(deal.item), ns.Money(deal.buyout), ns.Money(deal.unit)))
+  ns.RecordPurchase(deal.item, deal.count, deal.buyout)
+  if not next(buying) then send() end
+end
+
+-- An answer that came after its purchase was given up on. item: nil when the game does not name it.
+local function lateBought(auctionID, item)
+  local was = takeLate(auctionID, item)
+  if not was then return false end
+  lastWon = GetTime()
+  ns.spent = ns.spent + was.total
+  ns.Print(("bought %d %s for %s after all (the game's answer came late)."):format(
+    was.quantity, ns.ItemName(was.item), ns.Money(was.total)))
+  ns.RecordPurchase(was.item, was.quantity, was.total)
+  return true
+end
+
 local function won(auctionID)
   if auctionID and buying[auctionID] then
     local deal = buying[auctionID]
     buying[auctionID] = nil
-    lastWon = GetTime()
-    ns.Print(("bought %d %s for %s (%s each)."):format(
-      deal.count, ns.ItemName(), ns.Money(deal.buyout), ns.Money(deal.unit)))
-    if not next(buying) then send() end
-    return
+    return stackBought(deal)
   end
   if quote and quote.confirming then
     lastWon = GetTime()
     return bought()
   end
   if GetTime() - lastWon < 2 then return end -- a second signal for the purchase just counted
-  if late and GetTime() - late.at < 30 then
-    lastWon = GetTime()
-    ns.spent = ns.spent + late.total
-    ns.Print(("bought %d %s for %s after all (the game's answer came late)."):format(
-      late.quantity, ns.ItemName(), ns.Money(late.total)))
-    late = nil
-    return
-  end
+  if lateBought(auctionID) then return end
   local id, deal = next(buying)
   if deal then
     buying[id] = nil
-    lastWon = GetTime()
-    ns.Print(("bought %d %s for %s (%s each)."):format(
-      deal.count, ns.ItemName(), ns.Money(deal.buyout), ns.Money(deal.unit)))
-    if not next(buying) then send() end
+    stackBought(deal)
   end
 end
 
@@ -444,7 +488,7 @@ events:SetScript("OnEvent", function(_, event, a, b)
   elseif event == "COMMODITY_PURCHASE_SUCCEEDED" then
     won()
   elseif event == "COMMODITY_PURCHASED" then
-    if a == nil or a == item then won() end
+    if a == nil or a == item then won() else lateBought(nil, a) end -- another item: only one picked just before
   elseif event == "AUCTION_HOUSE_PURCHASE_COMPLETED" then
     won(a)
   elseif event == "AUCTION_HOUSE_SHOW_ERROR" then
@@ -457,7 +501,8 @@ events:SetScript("OnEvent", function(_, event, a, b)
       later()
     end
   elseif event == "CHAT_MSG_SYSTEM" then
-    if wonMessage(a) then won() end
+    local ours, about = wonMessage(a)
+    if ours and about == item then won() elseif ours then lateBought(nil, about) end
   elseif event == "AUCTION_HOUSE_THROTTLED_SYSTEM_READY" then
     if waiting then send() end
   end

@@ -135,11 +135,27 @@ local function finish()
   ns.RefreshCraftTimer()
 end
 
+-- What a recipe makes and takes: { item, makes, reagents = { [item] = pieces } }, or nil when the game does not say.
+local BASIC = 1 -- the reagents every craft takes (Enum.CraftingReagentType.Basic)
+
+local function recipeOf(spell)
+  if not (spell and C_TradeSkillUI and C_TradeSkillUI.GetRecipeSchematic) then return nil end
+  local ok, plan = pcall(C_TradeSkillUI.GetRecipeSchematic, spell, false)
+  if not ok or type(plan) ~= "table" or not plan.outputItemID then return nil end
+  local reagents = {}
+  for _, slot in ipairs(plan.reagentSlotSchematics or {}) do
+    local id = slot.reagents and slot.reagents[1] and slot.reagents[1].itemID
+    if slot.reagentType == BASIC and id then reagents[id] = (reagents[id] or 0) + slot.quantityRequired end
+  end
+  return { item = plan.outputItemID, makes = plan.quantityMin or 1, reagents = reagents }
+end
+
 -- A craft was asked for: count of it, from the profession window (or another addon's button).
 local function started(spell, count)
   count = tonumber(count) or 1
   if count < 1 then return end
-  batch = { spell = spell, total = count, done = 0, started = now(), gaps = {} }
+  batch = { spell = spell, total = count, done = 0, started = now(), gaps = {},
+            recipe = recipeOf(spell) }
   ns.RefreshCraftTimer()
 end
 
@@ -166,7 +182,7 @@ events:SetScript("OnEvent", function(_, event, unit, _, spell)
   if event == "UNIT_SPELLCAST_START" then
     local _, _, _, startMs, endMs = UnitCastingInfo("player")
     if startMs and endMs then
-      batch.castEnds = endMs / 1000
+      batch.castStart, batch.castEnds = startMs / 1000, endMs / 1000
       batch.castLength = (endMs - startMs) / 1000
     end
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
@@ -176,6 +192,11 @@ events:SetScript("OnEvent", function(_, event, unit, _, spell)
       if #batch.gaps > 10 then table.remove(batch.gaps, 1) end
       ClothFlipDB.craftCycle = ClothFlipDB.craftCycle or {}
       ClothFlipDB.craftCycle[spell] = cycle()
+    end
+    -- For the statistics: the first craft takes its cast, each later one also the pause before it.
+    batch.recipe = batch.recipe or recipeOf(spell)
+    if batch.recipe then
+      batch.entry = ns.RecordCraft(batch.recipe, t - (batch.lastDone or batch.castStart or batch.started), batch.entry)
     end
     batch.lastDone, batch.castEnds = t, nil
     if batch.done >= batch.total then return finish() end

@@ -3,6 +3,13 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.5.0", lines = {
+    "Statistics: Esc > Options > AddOns > ClothFlip > Statistics, or /cf stats. What you bought with ClothFlip, "
+      .. "crafted from it and sold to vendors, the profit and the crafting time: per day, week, month and all time, "
+      .. "for one material or all.",
+    "It counts from now on; earlier purchases are not known. /cf stats reset starts again.",
+    "A purchase the game confirms just after you close the auction house, or pick another item, is no longer lost.",
+  } },
   { version = "2.4.0", lines = {
     "Crafting time left: after Create All, a panel at the bottom right of the profession window shows the crafts "
       .. "left, the time left and when it should be done. It learns each recipe's real pace as you craft.",

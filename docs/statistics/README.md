@@ -1,11 +1,9 @@
 # ClothFlip statistics: specification for approval
 
-**Status:** draft 3. You approved the answers in section 9. The page has the first look again, with a clean font. No addon code exists for this function yet. The planned version is 2.5.0.
+**Status:** approved, and built in version 2.5.0. The last test, in the game, is still open (section 8).
 
-ClothFlip will record each purchase, each craft and each sale. A new **Statistics** page will show the profit for a
+ClothFlip records each purchase, each craft and each sale. The **Statistics** page shows the profit for a
 day, a week, a month and all time. You can select one material or all materials.
-
-**Your task:** look at the pictures in section 2 and approve them, or tell us what to change.
 
 ## 1. Your example
 
@@ -28,7 +26,7 @@ The page uses the narrow, plain font that the game uses for chat (Arial Narrow).
 the game titles. The other ClothFlip pages do not change.
 
 The pictures come from a mock-up with sample data. Its font is only similar to the game font. The game will draw its own
-buttons and coins.
+buttons and coins. Each item has its real icon from the game.
 
 The page opens with the material that you selected last. The first time, it opens with the material that you bought
 last. For you, this is usually Silk Cloth.
@@ -82,7 +80,7 @@ The newest event is at the top.
 
 - Each event also has the date, the time, the character and the realm.
 - ClothFlip does not record purchases that you make without ClothFlip.
-- ClothFlip records a sale from its sell button, an Auto sale, and a sale that you make by hand.
+- ClothFlip records a sale from its sell button, an Auto sale, and a sale that you make by hand with a right-click.
 - ClothFlip also records a material that you sell to a vendor without a craft.
 - One batch of crafts is one event. If you stop a batch, ClothFlip records only the completed crafts.
 
@@ -127,8 +125,9 @@ not change.
 - The history starts when you install version 2.5.0. ClothFlip cannot find older purchases.
 - The game saves addon data only at logout or `/reload`. If the game crashes, you lose the events after the last save.
 - ClothFlip keeps the history without a time limit, until you delete it.
-- If you close the auction house before the game confirms a purchase, ClothFlip currently forgets that purchase. This
-  work will correct that, because the statistics need it.
+- ClothFlip does not see a sale if you drag the item to the vendor window. Use a right-click or the sell button.
+- Some recipes make a variable number of products. ClothFlip counts the smallest number. Bandages always make one.
+- If you close the auction house before the game confirms a purchase, ClothFlip waits 30 seconds for the answer.
 
 ## 7. Not in this version
 
@@ -142,8 +141,8 @@ not change.
   numbers in section 1.
 - Other tests cover each rule in section 4, stopped batches, buyback, late purchase confirmations, and the change of
   day, week and month.
-- You must do the last test in the game. The simulated game cannot show windows. It also cannot prove how WoW Forever
-  reports the reagents of a recipe, or a sale by hand.
+- You must do the last test in the game, because the simulated game cannot show windows. The published API documentation
+  of WoW Forever 1.60.1 contains the functions for recipes, vendor sales and buyback that ClothFlip uses.
 
 ## 9. Your decisions
 
@@ -154,4 +153,4 @@ not change.
 | Must a sale by hand to a vendor count? | Yes |
 | Must ClothFlip record the time to craft? | Yes. See section 4, rule 8 |
 
-**Still open:** your approval of the pictures in section 2.
+You approved the look of the page, with the real item icons.
