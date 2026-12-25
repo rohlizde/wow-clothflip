@@ -121,6 +121,8 @@ The rules in full: [docs/statistics](docs/statistics/README.md).
 After an update, the first login shows what is new since the version you last saw, once. `/cf changes` shows
 every version's notes again.
 
+- **2.6.0** One look for every window, with item icons ([docs/style](docs/style/README.md)); the Buy button is green
+  when a press buys. The first press of Reagents opens the list.
 - **2.5.0** Statistics: what you bought, crafted and sold, the profit and the crafting time, by day, week, month and
   all time. A purchase confirmed just after the auction house closes is no longer lost.
 - **2.4.0** Crafting time left beside the profession window, with its own on/off setting.

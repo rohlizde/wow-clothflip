@@ -1,8 +1,16 @@
 -- What changed in each version, newest first. After an update, the first login shows what is new since the version
 -- you last saw, once (/cf changes shows it again). The README's "Changes" section says the same.
 local _, ns = ...
+local UI = ns.UI
 
 ns.CHANGES = {
+  { version = "2.6.0", lines = {
+    "One look for every ClothFlip window: the auction house panel, the reagent list, the settings pages, the crafting "
+      .. "time and this window now match the Statistics page, with the icon of each item.",
+    "The Buy button is green when a press buys, and grey at all other times.",
+    "The first press of the Reagents button after a login opens the list; it needed two.",
+    "Nothing else changed in what the buttons, commands and settings do.",
+  } },
   { version = "2.5.0", lines = {
     "Statistics: Esc > Options > AddOns > ClothFlip > Statistics, or /cf stats. What you bought with ClothFlip, "
       .. "crafted from it and sold to vendors, the profit and the crafting time: per day, week, month and all time, "
@@ -102,45 +110,18 @@ end
 local window
 
 local function build()
-  window = CreateFrame("Frame", "ClothFlipChanges", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  window:SetSize(420, 300)
+  window = UI.Window("ClothFlipChanges", UIParent, "", 420, 300, { close = true, moved = function() end })
   window:SetPoint("CENTER", 0, 80)
-  window:SetFrameStrata("DIALOG")
-  window:EnableMouse(true)
-  window:SetMovable(true)
-  window:RegisterForDrag("LeftButton")
-  window:SetScript("OnDragStart", window.StartMoving)
-  window:SetScript("OnDragStop", window.StopMovingOrSizing)
-  if window.SetBackdrop then
-    window:SetBackdrop({
-      bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-      edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-      tile = true, tileSize = 32, edgeSize = 24,
-      insets = { left = 6, right = 6, top = 6, bottom = 6 },
-    })
-  end
-  window.title = window:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  window.title:SetPoint("TOP", 0, -16)
-  local scroll = CreateFrame("ScrollFrame", "ClothFlipChangesScroll", window, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 18, -44)
-  scroll:SetPoint("BOTTOMRIGHT", -38, 48)
-  local content = CreateFrame("Frame", nil, scroll)
-  content:SetSize(360, 10)
-  scroll:SetScrollChild(content)
-  window.text = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  local scroll = UI.Scroll(window, 374)
+  scroll:SetPoint("TOPLEFT", 14, -UI.BAR - 10)
+  scroll:SetPoint("BOTTOMRIGHT", -30, 46)
+  window.scroll = scroll
+  window.text = UI.Paragraph(scroll.content, 374, "normal", "text")
   window.text:SetPoint("TOPLEFT")
-  window.text:SetWidth(360)
-  window.text:SetJustifyH("LEFT")
-  window.text:SetSpacing(3)
-  window.content = content
-  local ok = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
-  ok:SetSize(100, 24)
-  ok:SetPoint("BOTTOM", 0, 16)
-  ok:SetText("Got it")
-  ok:SetScript("OnClick", function() window:Hide() end)
+  window.ok = UI.Button(window, "Got it", 90, function() window:Hide() end)
+  window.ok:SetPoint("BOTTOM", 0, 12)
   window:SetScript("OnHide", function() ClothFlipDB.seenVersion = ns.version end)
   if UISpecialFrames then table.insert(UISpecialFrames, "ClothFlipChanges") end -- Esc closes it
-  window.ok = ok
 end
 
 function ns.ShowChanges(entries)
@@ -149,13 +130,13 @@ function ns.ShowChanges(entries)
   if not window then build() end
   local parts = {}
   for _, entry in ipairs(entries) do
-    table.insert(parts, "|cffffd100" .. entry.version .. "|r")
+    table.insert(parts, UI.Color(entry.version, "gold"))
     for _, line in ipairs(entry.lines) do table.insert(parts, "  - " .. line) end
     table.insert(parts, "")
   end
   window.title:SetText("ClothFlip " .. ns.version .. " - what's new")
   window.text:SetText(table.concat(parts, "\n"))
-  window.content:SetHeight((window.text.GetStringHeight and window.text:GetStringHeight() or 200) + 8)
+  window.scroll:SetLength(window.text:GetStringHeight() + 8)
   window:Show()
 end
 

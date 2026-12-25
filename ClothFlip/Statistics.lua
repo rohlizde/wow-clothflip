@@ -5,7 +5,7 @@ local _, ns = ...
 local UI = ns.UI
 
 local WIDTH = 600
-local page, category
+local page
 local view = { period = "day", mode = "summary", at = nil } -- at: a moment inside the period shown; nil: today
 
 -- ── Periods, by the clock of the computer; a week starts on Monday ───────────────────────────────────────────
@@ -216,12 +216,7 @@ end
 -- ── The page ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 local function build()
-  page = CreateFrame("Frame", "ClothFlipStatistics")
-  page.name = "Statistics"
-  page.parent = "ClothFlip"
-  local heading = UI.Text(page, "large", "gold")
-  heading:SetPoint("TOPLEFT", 16, -14)
-  heading:SetText("ClothFlip - statistics")
+  page = UI.Page("ClothFlipStatistics", "Statistics", "ClothFlip - statistics")
 
   page.periods = UI.Group(page, { { "day", "Day", 54 }, { "week", "Week", 58 }, { "month", "Month", 62 },
     { "all", "All time", 72 } }, function(key) ns.ShowStatistics(key) end)
@@ -255,12 +250,6 @@ local function build()
 
   page:SetScript("OnShow", ns.RefreshStatistics)
   ns.OnHistoryChanged(ns.RefreshStatistics)
-
-  if ns.settingsCategory and Settings and Settings.RegisterCanvasLayoutSubcategory then
-    category = Settings.RegisterCanvasLayoutSubcategory(ns.settingsCategory, page, "Statistics")
-  elseif InterfaceOptions_AddCategory then
-    InterfaceOptions_AddCategory(page)
-  end
 end
 
 function ns.BuildStatistics()
@@ -269,10 +258,5 @@ end
 
 function ns.OpenStatistics()
   ns.BuildStatistics()
-  if category and Settings and Settings.OpenToCategory then
-    Settings.OpenToCategory(category.GetID and category:GetID() or category.ID)
-  elseif InterfaceOptionsFrame_OpenToCategory then
-    InterfaceOptionsFrame_OpenToCategory(page)
-    InterfaceOptionsFrame_OpenToCategory(page)
-  end
+  UI.OpenPage(page)
 end

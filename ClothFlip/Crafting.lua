@@ -4,9 +4,10 @@
 -- per recipe, so the next batch starts with a good guess. Esc > Options > AddOns > ClothFlip > Crafting, or
 -- /cf craft, switches it on or off.
 local _, ns = ...
+local UI = ns.UI
 
 local batch    -- { spell, total, done, started, lastDone, castEnds, castLength, gaps }
-local panel, page, category
+local panel, page
 
 local function now() return GetTime() end
 
@@ -62,42 +63,19 @@ local function spellName(spell)
   return name or "Crafting"
 end
 
+local TEXT = 54 -- where the text starts, right of the icon
+
 local function build()
-  panel = CreateFrame("Frame", "ClothFlipCraftTimer", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  panel:SetSize(200, 74)
+  panel = UI.Panel("ClothFlipCraftTimer", UIParent, 222, 76)
   panel:SetFrameStrata("HIGH")
-  if panel.SetBackdrop then
-    panel:SetBackdrop({
-      bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-      edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-      tile = true, tileSize = 16, edgeSize = 14,
-      insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    panel:SetBackdropColor(0.05, 0.05, 0.05, 0.92)
-    panel:SetBackdropBorderColor(0.6, 0.5, 0.3, 1)
-  end
-  panel.title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  panel.title:SetPoint("TOPLEFT", 10, -9)
-  panel.title:SetWidth(180)
-  panel.title:SetJustifyH("LEFT")
-  panel.left = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  panel.left:SetPoint("TOPLEFT", 10, -25)
-  panel.left:SetWidth(180)
-  panel.left:SetJustifyH("LEFT")
-  panel.done = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  panel.done:SetPoint("TOPLEFT", 10, -43)
-  panel.done:SetWidth(180)
-  panel.done:SetJustifyH("LEFT")
-  panel.bar = CreateFrame("StatusBar", nil, panel)
-  panel.bar:SetPoint("BOTTOMLEFT", 10, 9)
-  panel.bar:SetPoint("BOTTOMRIGHT", -10, 9)
-  panel.bar:SetHeight(5)
-  panel.bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  panel.bar:SetStatusBarColor(0.35, 0.8, 0.35)
-  panel.bar.back = panel.bar:CreateTexture(nil, "BACKGROUND")
-  panel.bar.back:SetAllPoints()
-  panel.bar.back:SetColorTexture(1, 1, 1, 0.08)
-  panel.shown = nil
+  panel.icon = UI.Icon(panel, 36)
+  panel.icon:SetPoint("TOPLEFT", 10, -11)
+  panel.title = UI.Text(panel, "normal", "gold")
+  panel.left = UI.Text(panel, "large", "text")
+  panel.done = UI.Text(panel, "small", "dim")
+  panel.bar = UI.Progress(panel)
+  panel.bar:SetPoint("BOTTOMLEFT", 10, 8)
+  panel.bar:SetPoint("BOTTOMRIGHT", -10, 8)
   panel:Hide()
   local since = 0
   panel:SetScript("OnUpdate", function(_, elapsed)
@@ -106,6 +84,17 @@ local function build()
     since = 0
     ns.RefreshCraftTimer()
   end)
+end
+
+-- What is made, with its icon; the text moves to the left when the game does not say what the recipe makes.
+local function showItem(item)
+  panel.icon:SetItem(item)
+  local x = item and TEXT or 10
+  for text, y in pairs({ [panel.title] = -8, [panel.left] = -24, [panel.done] = -44 }) do
+    text:ClearAllPoints()
+    text:SetPoint("TOPLEFT", x, y)
+    text:SetWidth(212 - x)
+  end
 end
 
 function ns.RefreshCraftTimer()
@@ -120,13 +109,13 @@ function ns.RefreshCraftTimer()
     panel:SetPoint("BOTTOMLEFT", window, "BOTTOMRIGHT", 2, 0)
     panel.anchor = window
   end
+  showItem(batch.recipe and batch.recipe.item)
   local left, seconds = ns.CraftingLeft()
   panel.title:SetText(spellName(batch.spell))
   panel.left:SetText(("%d left  ·  %s"):format(left, clock(seconds)))
   local at = date and date("%H:%M", time() + math.floor(seconds + 0.5))
   panel.done:SetText(at and ("done about " .. at) or "")
-  panel.bar:SetMinMaxValues(0, batch.total)
-  panel.bar:SetValue(batch.done)
+  panel.bar:Set(batch.done, batch.total)
   panel:Show()
 end
 
@@ -215,31 +204,18 @@ end
 
 -- The Crafting settings page.
 local function buildPage()
-  page = CreateFrame("Frame", "ClothFlipCraftOptions")
-  page.name = "Crafting"
-  page.parent = "ClothFlip"
-  local title = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  title:SetPoint("TOPLEFT", 16, -16)
-  title:SetText("ClothFlip - crafting")
-  page.toggle = CreateFrame("CheckButton", nil, page, "UICheckButtonTemplate")
-  page.toggle:SetPoint("TOPLEFT", 12, -44)
-  page.toggle:SetScript("OnClick", function(self) ns.SetCraftTimer(self:GetChecked()) end)
-  local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  label:SetPoint("LEFT", page.toggle, "RIGHT", 4, 0)
+  page = UI.Page("ClothFlipCraftOptions", "Crafting", "ClothFlip - crafting")
+  page.toggle = UI.CheckBox(page, ns.SetCraftTimer)
+  page.toggle:SetPoint("TOPLEFT", 16, -44)
+  local label = UI.Text(page, "normal")
+  label:SetPoint("LEFT", page.toggle, "RIGHT", 8, 0)
   label:SetText("Show how long the crafting still takes")
-  local about = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  about:SetPoint("TOPLEFT", 16, -78)
-  about:SetWidth(560)
-  about:SetJustifyH("LEFT")
+  local about = UI.Paragraph(page, 580, "small", "dim")
+  about:SetPoint("TOPLEFT", 16, -74)
   about:SetText("After Create All, or any count above 1, a small panel at the bottom right of the profession window "
     .. "shows the crafts left, the time left and when it should be done. The time per craft is measured as you "
     .. "craft and remembered for each recipe. /cf craft on or /cf craft off does the same as this box.")
   page:SetScript("OnShow", function() page.toggle:SetChecked(ClothFlipDB.craftTimer) end)
-  if ns.settingsCategory and Settings and Settings.RegisterCanvasLayoutSubcategory then
-    category = Settings.RegisterCanvasLayoutSubcategory(ns.settingsCategory, page, "Crafting")
-  elseif InterfaceOptions_AddCategory then
-    InterfaceOptions_AddCategory(page)
-  end
 end
 
 function ns.BuildCraftSettings()
@@ -249,11 +225,6 @@ end
 function ns.CraftCommand(rest)
   rest = (rest or ""):lower()
   if rest == "on" or rest == "off" then return ns.SetCraftTimer(rest == "on") end
-  if not page then buildPage() end
-  if category and Settings and Settings.OpenToCategory then
-    Settings.OpenToCategory(category.GetID and category:GetID() or category.ID)
-  elseif InterfaceOptionsFrame_OpenToCategory then
-    InterfaceOptionsFrame_OpenToCategory(page)
-    InterfaceOptionsFrame_OpenToCategory(page)
-  end
+  ns.BuildCraftSettings()
+  UI.OpenPage(page)
 end

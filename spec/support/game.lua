@@ -20,11 +20,27 @@ end
 local function newWidget(game)
   local w = { text = "", shown = true, scripts = {}, events = {}, points = {}, width = 36, height = 36,
               desaturated = false, checked = false, regions = {}, kind = "Frame", atlas = false, texture = false,
-              normal = false, pushed = false, highlight = false, disabled = false, alpha = 1 }
+              normal = false, pushed = false, highlight = false, disabled = false, alpha = 1, focus = false, value = 0 }
   local methods = {
     SetText = function(self, t) self.text = t == nil and "" or tostring(t) end,
     GetText = function(self) return self.text end,
-    HasFocus = function() return false end,
+    GetStringWidth = function(self) return #self.text * 6 end,
+    HasFocus = function(self) return self.focus end,
+    SetFocus = function(self)
+      self.focus = true
+      if self.scripts.OnEditFocusGained then self.scripts.OnEditFocusGained(self) end
+    end,
+    ClearFocus = function(self)
+      if not self.focus then return end
+      self.focus = false
+      if self.scripts.OnEditFocusLost then self.scripts.OnEditFocusLost(self) end
+    end,
+    SetValue = function(self, v)
+      self.value = v
+      if self.scripts.OnValueChanged then self.scripts.OnValueChanged(self, v) end
+    end,
+    GetValue = function(self) return self.value end,
+    SetHeight = function(self, height) self.height = height end,
     IsShown = function(self) return self.shown end,
     IsVisible = function(self) return self.shown end,
     Show = function(self) self.shown = true end,
@@ -153,6 +169,7 @@ function Game.new(options)
     end
   end
   env.PlaySound = function() end
+  env.ChatFrameUtil = { InsertLink = function() end } -- what a shift-click on an item calls
   env.SOUNDKIT = { RAID_WARNING = 8959 }
   env.GetMoneyString = nil -- ns.Money falls back to plain text: "1g 2s 3c"
   env.SlashCmdList = {}
@@ -286,18 +303,22 @@ function Game.new(options)
     GetItemSearchResultInfo = function(_, i) return game.items[i] end,
   }
 
-  local ns = {}
-  game.ns = ns
-  for _, file in ipairs(tocFiles()) do
-    local chunk = assert(loadfile(ROOT .. file))
-    setfenv(chunk, env)
-    chunk(ADDON, ns)
-  end
-  env.ClothFlipDB = game.db
-  game:fire("ADDON_LOADED", ADDON)
-  game.db = env.ClothFlipDB
+  game:load()
   if options.ah ~= false then game:fire("AUCTION_HOUSE_SHOW") end
   return game
+end
+
+-- Load the addon, or load it again as /reload does.
+function Game:load()
+  self.ns, self.listeners = {}, {}
+  for _, file in ipairs(tocFiles()) do
+    local chunk = assert(loadfile(ROOT .. file))
+    setfenv(chunk, self.env)
+    chunk(ADDON, self.ns)
+  end
+  self.env.ClothFlipDB = self.db
+  self:fire("ADDON_LOADED", ADDON)
+  self.db = self.env.ClothFlipDB
 end
 
 function Game:fire(event, ...)
@@ -403,6 +424,14 @@ function Game:craft(spell, cast, pause)
   self.casting = nil
   self:fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", spell)
   self:advance(pause or 0)
+end
+
+-- Type into a box as a player does: click it, type; key: "Enter", "Escape", "Tab", or nil to stay in the box.
+function Game:type(box, text, key) -- luacheck: ignore 212/self
+  box:SetFocus()
+  box:SetText(text)
+  if box.scripts.OnTextChanged then box.scripts.OnTextChanged(box, true) end
+  if key then box.scripts["On" .. key .. "Pressed"](box) end
 end
 
 function Game:slash(text)
