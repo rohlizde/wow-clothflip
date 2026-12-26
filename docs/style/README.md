@@ -1,6 +1,6 @@
 # ClothFlip shared look
 
-**Status:** approved, and built in version 2.6.0. The last test, in the game, is still open.
+**Status:** approved, and built in version 2.7.0. The last test, in the game, is still open.
 
 All ClothFlip windows use the look of the approved [Statistics](../statistics/README.md) page. The addon draws
 each window from the same small set of parts. This change does not add, remove or move a function.
@@ -14,19 +14,19 @@ window must not set its own colour, font or border. To change the look of the fu
 
 | Part | Use | Status |
 |---|---|---|
-| Text | All text, in three sizes and one plain font | Built in 2.5.0 |
-| Button, button group | Actions, and a selection from two or more options | Built in 2.5.0 |
-| Item icon | The real game icon of an item, with the colour of its quality | Built in 2.5.0 |
-| Info box | One value with a label | Built in 2.5.0 |
-| Dropdown list | A selection from a list of items | Built in 2.5.0 |
-| Table | Rows with columns, icons and pages | Built in 2.5.0 |
-| Chart | Bars for profit and loss | Built in 2.5.0 |
-| Question | A Yes or No question before a deletion | Built in 2.5.0 |
-| Window | Frame, title bar and close button | Built in 2.6.0 |
-| Settings page | Title, short text and content | Built in 2.6.0 |
-| Text box | A price, a number or an item. It saves while you type, and Escape cancels the change | Built in 2.6.0 |
-| Check box | An option that is on or off | Built in 2.6.0 |
-| Progress bar | The crafting progress | Built in 2.6.0 |
+| Text | All text, in three sizes and one plain font | Built in 2.6.0 |
+| Button, button group | Actions, and a selection from two or more options | Built in 2.6.0 |
+| Item icon | The real game icon of an item, with the colour of its quality | Built in 2.6.0 |
+| Info box | One value with a label | Built in 2.6.0 |
+| Dropdown list | A selection from a list of items | Built in 2.6.0 |
+| Table | Rows with columns, icons and pages | Built in 2.6.0 |
+| Chart | Bars for profit and loss | Built in 2.6.0 |
+| Question | A Yes or No question before a deletion | Built in 2.6.0 |
+| Window | Frame, title bar and close button | Built in 2.7.0 |
+| Settings page | Title, short text and content | Built in 2.7.0 |
+| Text box | A price, a number or an item. It saves while you type, and Escape cancels the change | Built in 2.7.0 |
+| Check box | An option that is on or off | Built in 2.7.0 |
+| Progress bar | The crafting progress | Built in 2.7.0 |
 
 **Colours have one meaning.** Gold is a title or an action. White is a value. Grey is a label. Green means "buy now" or a
 good price. Red text is a loss or an error.

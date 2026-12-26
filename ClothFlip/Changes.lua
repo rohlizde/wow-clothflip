@@ -4,19 +4,24 @@ local _, ns = ...
 local UI = ns.UI
 
 ns.CHANGES = {
-  { version = "2.6.0", lines = {
+  { version = "2.7.0", lines = {
     "One look for every ClothFlip window: the auction house panel, the reagent list, the settings pages, the crafting "
-      .. "time and this window now match the Statistics page, with the icon of each item.",
+      .. "time, the mailbox and this window now match the Statistics page, with the icon of each item.",
     "The Buy button is green when a press buys, and grey at all other times.",
     "The first press of the Reagents button after a login opens the list; it needed two.",
     "Nothing else changed in what the buttons, commands and settings do.",
   } },
-  { version = "2.5.0", lines = {
+  { version = "2.6.0", lines = {
     "Statistics: Esc > Options > AddOns > ClothFlip > Statistics, or /cf stats. What you bought with ClothFlip, "
       .. "crafted from it and sold to vendors, the profit and the crafting time: per day, week, month and all time, "
       .. "for one material or all.",
     "It counts from now on; earlier purchases are not known. /cf stats reset starts again.",
     "A purchase the game confirms just after you close the auction house, or pick another item, is no longer lost.",
+  } },
+  { version = "2.5.0", lines = {
+    "Mailbox summary: a panel beside the Inbox adds up every message, with all the gold and each item's icon, "
+      .. "pieces and name. Hover an item for its tooltip; drag the panel by its title to move it.",
+    "Switch it off or on in Esc > Options > AddOns > ClothFlip > Mailbox, or /cf mail off and /cf mail on.",
   } },
   { version = "2.4.0", lines = {
     "Crafting time left: after Create All, a panel at the bottom right of the profession window shows the crafts "

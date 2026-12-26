@@ -1,4 +1,4 @@
--- The statistics (2.5): what is bought, crafted and sold, the profit, the periods, and the page.
+-- The statistics (2.6): what is bought, crafted and sold, the profit, the periods, and the page.
 -- The rules by number are section 4 of docs/statistics/README.md.
 local Game = require("support.game")
 

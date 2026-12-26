@@ -1,6 +1,6 @@
 # ClothFlip auction sales: draft specification
 
-**Status:** draft for future approval. It is not part of version 2.5.0. No code exists for this function.
+**Status:** draft for future approval. It is not part of version 2.6.0. No code exists for this function.
 
 This function adds sales in the auction house to the [statistics](README.md). It uses the same history, page and
 calculation rules. This document describes only the differences.

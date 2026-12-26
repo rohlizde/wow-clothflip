@@ -1,4 +1,4 @@
--- One look for every window (2.6): windows are made of the parts in Components.lua and style nothing themselves;
+-- One look for every window (2.7): windows are made of the parts in Components.lua and style nothing themselves;
 -- and the windows still do what they did.
 local Game = require("support.game")
 
@@ -13,7 +13,7 @@ local function play(db)
 end
 
 describe("One look", function()
-  local WINDOWS = { "UI", "Reagents", "Options", "SellOptions", "Crafting", "Statistics", "Changes" }
+  local WINDOWS = { "UI", "Reagents", "Options", "SellOptions", "Crafting", "Mailbox", "Statistics", "Changes" }
   local OWN = { "ColorTexture", "SetTextColor", "SetVertexColor", "SetStatusBar", "SetBackdrop", "CreateTexture",
     "CreateFontString", "SetFont", "GameFont", "Template", "|cff" }
 
@@ -229,9 +229,9 @@ describe("The other windows", function()
       OpenToCategory = function(id) table.insert(opened, id) end,
     }
     game:load()
-    for _, command in ipairs({ "reagents", "sell", "craft", "stats" }) do game:slash(command) end
-    assert.are.same({ "ClothFlip", "ClothFlip/Selling", "ClothFlip/Crafting", "ClothFlip/Statistics",
-      main = "ClothFlip" }, opened)
+    for _, command in ipairs({ "reagents", "sell", "craft", "mail", "stats" }) do game:slash(command) end
+    assert.are.same({ "ClothFlip", "ClothFlip/Selling", "ClothFlip/Crafting", "ClothFlip/Mailbox",
+      "ClothFlip/Statistics", main = "ClothFlip" }, opened)
     assert.is_not_nil(pages.Statistics)
   end)
 

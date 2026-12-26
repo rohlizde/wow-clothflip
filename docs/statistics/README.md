@@ -1,6 +1,6 @@
 # ClothFlip statistics: specification for approval
 
-**Status:** approved, and built in version 2.5.0. The last test, in the game, is still open (section 8).
+**Status:** approved, and built in version 2.6.0. The last test, in the game, is still open (section 8).
 
 ClothFlip records each purchase, each craft and each sale. The **Statistics** page shows the profit for a
 day, a week, a month and all time. You can select one material or all materials.
@@ -122,7 +122,7 @@ not change.
 
 ## 6. Limits
 
-- The history starts when you install version 2.5.0. ClothFlip cannot find older purchases.
+- The history starts when you install version 2.6.0. ClothFlip cannot find older purchases.
 - The game saves addon data only at logout or `/reload`. If the game crashes, you lose the events after the last save.
 - ClothFlip keeps the history without a time limit, until you delete it.
 - ClothFlip does not see a sale if you drag the item to the vendor window. Use a right-click or the sell button.

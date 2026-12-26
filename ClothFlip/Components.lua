@@ -145,14 +145,24 @@ function UI.ShortMoney(copper)
   return sign .. (#parts > 0 and table.concat(parts, " ") or "0c")
 end
 
--- The game's tooltip beside a frame while the mouse is on it.
-function UI.Tip(frame, text)
+-- The game's tooltip beside a frame while the mouse is on it: write(tooltip) fills it, and returns false for none.
+function UI.Hover(frame, write)
+  frame:EnableMouse(true)
   frame:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(text)
-    GameTooltip:Show()
+    if write(GameTooltip) ~= false then GameTooltip:Show() end
   end)
   frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+function UI.Tip(frame, text)
+  UI.Hover(frame, function(tooltip) tooltip:SetText(text) end)
+end
+
+-- A name in the colour of the item's quality.
+function UI.QualityName(name, quality)
+  local color = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+  return color and color.hex and color.hex .. name .. "|r" or name
 end
 
 -- A button. SetSelected marks the one of a group that is on; SetOn(false) greys it and takes no clicks.
@@ -266,6 +276,13 @@ function UI.Icon(parent, size)
       UI.Border(holder, c and { c.r, c.g, c.b } or UI.COLOR.dim)
     end
     holder:SetShown(id ~= nil)
+  end
+  -- A picture that is not an item's, or one the game gave with the item; quality may be nil.
+  function holder.SetPicture(_, texture, quality)
+    local c = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+    holder.picture:SetTexture(texture)
+    UI.Border(holder, c and { c.r, c.g, c.b } or UI.COLOR.dim)
+    holder:Show()
   end
   return holder
 end
@@ -559,7 +576,7 @@ function UI.Chart(parent, width, height)
   return chart
 end
 
--- ── Windows and pages (2.6) ──────────────────────────────────────────────────────────────────────────────────
+-- ── Windows and pages (2.7) ──────────────────────────────────────────────────────────────────────────────────
 
 -- The frame of a window: dark, with the game's rounded thin edge in ClothFlip's brown.
 function UI.Panel(name, parent, width, height)
@@ -581,12 +598,13 @@ function UI.Panel(name, parent, width, height)
 end
 
 -- A window with a title bar. how.moved(window): it can be dragged, and this runs after; how.close: an x in the bar.
+-- how.strata: another height than above everything.
 -- window:SetAlert(true): it pulses green.
 UI.BAR = 30 -- the height of the title bar
 
 function UI.Window(name, parent, title, width, height, how)
   local w = UI.Panel(name, parent, width, height)
-  w:SetFrameStrata("DIALOG") -- above the auction house and profession windows
+  w:SetFrameStrata(how.strata or "DIALOG") -- above the auction house and profession windows
   w:EnableMouse(true)
   local light = w:CreateTexture(nil, "BACKGROUND", nil, 1)
   light:SetPoint("TOPLEFT", 3, -3)
