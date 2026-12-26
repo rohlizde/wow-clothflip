@@ -20,11 +20,27 @@ end
 local function newWidget(game)
   local w = { text = "", shown = true, scripts = {}, events = {}, points = {}, width = 36, height = 36,
               desaturated = false, checked = false, regions = {}, kind = "Frame", atlas = false, texture = false,
-              normal = false, pushed = false, highlight = false, disabled = false, alpha = 1 }
+              normal = false, pushed = false, highlight = false, disabled = false, alpha = 1, focus = false, value = 0 }
   local methods = {
     SetText = function(self, t) self.text = t == nil and "" or tostring(t) end,
     GetText = function(self) return self.text end,
-    HasFocus = function() return false end,
+    GetStringWidth = function(self) return #self.text * 6 end,
+    HasFocus = function(self) return self.focus end,
+    SetFocus = function(self)
+      self.focus = true
+      if self.scripts.OnEditFocusGained then self.scripts.OnEditFocusGained(self) end
+    end,
+    ClearFocus = function(self)
+      if not self.focus then return end
+      self.focus = false
+      if self.scripts.OnEditFocusLost then self.scripts.OnEditFocusLost(self) end
+    end,
+    SetValue = function(self, v)
+      self.value = v
+      if self.scripts.OnValueChanged then self.scripts.OnValueChanged(self, v) end
+    end,
+    GetValue = function(self) return self.value end,
+    SetHeight = function(self, height) self.height = height end,
     IsShown = function(self) return self.shown end,
     IsVisible = function(self) return self.shown end,
     Show = function(self) self.shown = true end,
@@ -54,7 +70,6 @@ local function newWidget(game)
     GetRight = function(self) local l = rawget(self, "left"); return l and l + self.width end,
     GetTop = function(self) return rawget(self, "top") end,
     GetWidth = function(self) return self.width end,
-    SetHeight = function(self, height) self.height = height end,
     GetScript = function(self, name) return self.scripts[name] end,
     RegisterEvent = function(self, event)
       self.events[event] = true
@@ -126,14 +141,17 @@ function Game.new(options)
   local game = setmetatable({
     now = options.now or 100, timers = {}, listeners = {}, chat = {}, calls = {}, money = options.money or 1000000,
     ready = true, commodity = {}, items = {}, names = options.names or {}, db = options.db,
-    bags = {}, vendor = options.vendor or {}, used = {},
+    bags = {}, vendor = options.vendor or {}, used = {}, recipes = options.recipes or {}, buyback = {},
   }, Game)
   local env = setmetatable({}, { __index = _G })
   env._G = env
   game.env = env
 
   env.GetTime = function() return game.now end
-  env.time = function() return math.floor(game.now) end
+  env.time = function(parts) return parts and os.time(parts) or math.floor(game.now) end
+  env.GetRealmName = function() return options.realm or "Testrealm" end
+  env.UnitName = function() return "Tester" end
+  env.CreateFont = function() return newWidget(game) end
   env.GetMoney = function() return game.money end
   env.C_Timer = { After = function(seconds, fn) table.insert(game.timers, { at = game.now + seconds, fn = fn }) end }
   env.CreateFrame = function(_, name, _, template)
@@ -159,11 +177,12 @@ function Game.new(options)
     end
   end
   env.PlaySound = function() end
+  env.ChatFrameUtil = { InsertLink = function() end } -- what a shift-click on an item calls
   env.SOUNDKIT = { RAID_WARNING = 8959 }
   env.GetMoneyString = nil -- ns.Money falls back to plain text: "1g 2s 3c"
   env.SlashCmdList = {}
   env.StaticPopupDialogs = {}
-  env.StaticPopup_Show = function() end
+  env.StaticPopup_Show = function(name) game.asked = env.StaticPopupDialogs[name] end -- game.asked.OnAccept(): Yes
   env.UIErrorsFrame = { AddMessage = function() end }
   env.C_AddOns = {
     GetAddOnMetadata = function(_, field)
@@ -218,7 +237,34 @@ function Game.new(options)
   env.ProfessionsFrame.shown = false
   env.C_TradeSkillUI = { CraftRecipe = function(...)
     table.insert(game.calls, { name = "CraftRecipe", at = game.now, args = { ... } })
+  end,
+  -- game.recipes[spell] = { item, makes, reagents = { { item, pieces } } }
+  GetRecipeSchematic = function(spell)
+    local r = game.recipes[spell]
+    if not r then return { reagentSlotSchematics = {} } end
+    local slots = {}
+    for _, reagent in ipairs(r.reagents) do
+      table.insert(slots, { reagentType = 1, quantityRequired = reagent[2], reagents = { { itemID = reagent[1] } } })
+    end
+    table.insert(slots, { reagentType = 0, quantityRequired = 1, reagents = { { itemID = 99999 } } }) -- optional
+    return { outputItemID = r.item, quantityMin = r.makes or 1, quantityMax = r.makes or 1,
+             reagentSlotSchematics = slots }
   end }
+  -- What the vendor bought and still has: { item, count, price for all }.
+  env.C_MerchantFrame = { GetBuybackItemID = function(i) return game.buyback[i] and game.buyback[i][1] end }
+  env.GetBuybackItemInfo = function(i)
+    local b = game.buyback[i]
+    if b then return game.names[b[1]], "icon", b[3], b[2] end
+  end
+  env.BuybackItem = function(i)
+    if game.bagsFull then return end
+    local b = game.buyback[i]
+    env.C_Timer.After(0.1, function() -- the server answers a moment later
+      game:put(4, 16, b[1], b[2])
+      game.money = game.money - b[3]
+      game:fire("BAG_UPDATE_DELAYED")
+    end)
+  end
   env.C_Spell = { GetSpellName = function(id) return game.names[id] end }
   env.UnitCastingInfo = function()
     local c = game.casting
@@ -235,7 +281,9 @@ function Game.new(options)
       local s = game.bags[bag] and game.bags[bag][slot]
       if not s then return end
       if env.MerchantFrame.shown then
-        game.money = game.money + s.count * (game.vendor[s.item] or 0)
+        if (game.vendor[s.item] or 0) == 0 then return end -- the vendor refuses it
+        game.money = game.money + s.count * game.vendor[s.item]
+        table.insert(game.buyback, { s.item, s.count, s.count * game.vendor[s.item] })
         game.bags[bag][slot] = nil
         table.insert(game.calls, { name = "sold", at = game.now, args = { s.item, s.count } })
       else
@@ -285,18 +333,22 @@ function Game.new(options)
     GetItemSearchResultInfo = function(_, i) return game.items[i] end,
   }
 
-  local ns = {}
-  game.ns = ns
-  for _, file in ipairs(tocFiles()) do
-    local chunk = assert(loadfile(ROOT .. file))
-    setfenv(chunk, env)
-    chunk(ADDON, ns)
-  end
-  env.ClothFlipDB = game.db
-  game:fire("ADDON_LOADED", ADDON)
-  game.db = env.ClothFlipDB
+  game:load()
   if options.ah ~= false then game:fire("AUCTION_HOUSE_SHOW") end
   return game
+end
+
+-- Load the addon, or load it again as /reload does.
+function Game:load()
+  self.ns, self.listeners = {}, {}
+  for _, file in ipairs(tocFiles()) do
+    local chunk = assert(loadfile(ROOT .. file))
+    setfenv(chunk, self.env)
+    chunk(ADDON, self.ns)
+  end
+  self.env.ClothFlipDB = self.db
+  self:fire("ADDON_LOADED", ADDON)
+  self.db = self.env.ClothFlipDB
 end
 
 function Game:fire(event, ...)
@@ -409,6 +461,14 @@ function Game:craft(spell, cast, pause)
   self.casting = nil
   self:fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", spell)
   self:advance(pause or 0)
+end
+
+-- Type into a box as a player does: click it, type; key: "Enter", "Escape", "Tab", or nil to stay in the box.
+function Game:type(box, text, key) -- luacheck: ignore 212/self
+  box:SetFocus()
+  box:SetText(text)
+  if box.scripts.OnTextChanged then box.scripts.OnTextChanged(box, true) end
+  if key then box.scripts["On" .. key .. "Pressed"](box) end
 end
 
 function Game:slash(text)

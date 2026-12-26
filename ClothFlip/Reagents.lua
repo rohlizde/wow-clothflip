@@ -1,6 +1,7 @@
 -- The reagent list: items you flip, what you sell each for, and the most to pay so a flip leaves your profit.
 -- Picking one sets the item and the price and starts searching. The list is edited in the addon's settings.
 local _, ns = ...
+local UI = ns.UI
 
 -- A starter list when there is none yet: cloth, herbs, ore and leather. Sell prices start empty; until you set
 -- one, the cheapest price ClothFlip has seen while watching the item is used.
@@ -142,13 +143,12 @@ function ns.FlipReagent(index)
   ClothFlip_Scan()
 end
 
--- One line per reagent, for the panel's list: "Silk Cloth   1s 20c  (sell 1s 80c)".
-function ns.ReagentLine(r)
+-- For the pick list: the most to pay, and where it comes from ("your max", "sell 1s 80c", "market 1s 75c").
+function ns.ReagentPrice(r)
   local price, source = ns.BuyPrice(r)
-  if not price then return ns.ItemName(r.item) .. "  |cff999999no price yet|r" end
-  local why = source == "yours" and "your max" or r.sell and ("sell " .. ns.Money(r.sell))
+  if not price then return nil, "no price yet" end
+  return price, source == "yours" and "your max" or r.sell and ("sell " .. ns.Money(r.sell))
     or ("market " .. ns.Money(ns.SellPrice(r)))
-  return ("%s  |cffffffff%s|r  |cff999999(%s)|r"):format(ns.ItemName(r.item), ns.Money(price), why)
 end
 
 local listeners = {}
@@ -164,70 +164,44 @@ end
 -- ── The pick list beside the panel ───────────────────────────────────────────────────────────────────────────
 
 local picker
+local WIDTH, ROW = 360, 20
 
 local function buildPicker(anchor)
-  picker = CreateFrame("Frame", "ClothFlipReagentPicker", anchor, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  picker:SetWidth(300)
-  picker:SetFrameStrata("DIALOG")
+  picker = UI.Window("ClothFlipReagentPicker", anchor, "Pick a reagent to flip", WIDTH, 100, { close = true })
   picker:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 2, 0)
-  picker:EnableMouse(true)
-  if picker.SetBackdrop then
-    picker:SetBackdrop({
-      bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-      edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-      tile = true, tileSize = 32, edgeSize = 24,
-      insets = { left = 6, right = 6, top = 6, bottom = 6 },
-    })
-  end
-  local title = picker:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  title:SetPoint("TOP", 0, -14)
-  title:SetText("Pick a reagent to flip")
-  picker.hint = picker:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  picker.hint:SetPoint("TOP", 0, -30)
+  picker.hint = UI.Text(picker, "small", "dim")
+  picker.hint:SetPoint("TOPLEFT", 12, -36)
   picker.rows = {}
-  picker.edit = CreateFrame("Button", nil, picker, "UIPanelButtonTemplate")
-  picker.edit:SetSize(120, 22)
-  picker.edit:SetText("Edit the list…")
-  picker.edit:SetPoint("BOTTOMLEFT", 14, 12)
-  picker.edit:SetScript("OnClick", function() ns.OpenSettings() end)
-  picker.close = CreateFrame("Button", nil, picker, "UIPanelButtonTemplate")
-  picker.close:SetSize(70, 22)
-  picker.close:SetText("Close")
-  picker.close:SetPoint("BOTTOMRIGHT", -14, 12)
-  picker.close:SetScript("OnClick", function() picker:Hide() end)
+  picker.edit = UI.Button(picker, "Edit the list…", 110, function() ns.OpenSettings() end, 22)
+  picker.edit:SetPoint("BOTTOMLEFT", 12, 11)
+  picker:Hide() -- a new frame is shown; TogglePicker opens it
 end
-
-local ROW = 20
 
 local function fillPicker()
   if not picker or not picker:IsShown() then return end
   local list = ClothFlipDB.reagents
-  picker.hint:SetText(("Profit %d%% after the auction house's 5%%. Click to search."):format(ClothFlipDB.profit))
+  picker.hint:SetText(#list == 0 and "The list is empty. Add reagents in the settings."
+    or ("Profit %d%% after the auction house's 5%%. Click to search."):format(ClothFlipDB.profit))
   for i, r in ipairs(list) do
     local row = picker.rows[i]
     if not row then
-      row = CreateFrame("Button", nil, picker)
-      row:SetSize(272, ROW)
-      row:SetPoint("TOPLEFT", 14, -46 - (i - 1) * ROW)
-      row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-      row.text = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-      row.text:SetPoint("LEFT", 4, 0)
-      row.text:SetPoint("RIGHT", -4, 0)
-      row.text:SetJustifyH("LEFT")
-      row:SetScript("OnClick", function(self)
+      row = UI.Row(picker, WIDTH - 16, ROW, function(self)
         ns.FlipReagent(self.index)
         picker:Hide()
       end)
+      row:SetPoint("TOPLEFT", 8, -54 - (i - 1) * ROW)
+      row.why = row:Cell(246, "RIGHT", "small", "dim")
+      row.price = row:Cell(WIDTH - 22, "RIGHT")
       picker.rows[i] = row
     end
-    row.index = i
-    local current = r.item == ClothFlipDB.item
-    row.text:SetText((current and "|cff40ff40> |r" or "") .. ns.ReagentLine(r))
+    local price, why = ns.ReagentPrice(r)
+    row:Set(i, r.item, r.item == ClothFlipDB.item)
+    row.why:SetText(why)
+    row.price:SetText(price and ns.Money(price) or "")
     row:Show()
   end
   for i = #list + 1, #picker.rows do picker.rows[i]:Hide() end
-  if #list == 0 then picker.hint:SetText("The list is empty. Add reagents in the settings.") end
-  picker:SetHeight(46 + math.max(#list, 1) * ROW + 44)
+  picker:SetHeight(54 + math.max(#list, 1) * ROW + 44)
 end
 
 function ns.TogglePicker(anchor)
