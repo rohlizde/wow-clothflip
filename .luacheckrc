@@ -17,6 +17,7 @@ files["ClothFlip"] = {
     "Settings", "InterfaceOptions_AddCategory", "InterfaceOptionsFrame_OpenToCategory", "YES", "NO",
     "ERR_AUCTION_WON_S", "issecretvalue", "date", "C_Spell", "GetSpellInfo", "C_TradeSkillUI", "UnitCastingInfo",
     "C_AddOns", "GetAddOnMetadata", "UISpecialFrames",
+    "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxItem", "GetInboxItemLink",
     "MerchantFrame", "MerchantSellAllJunkButton", "C_Container", "GetItemIcon", "MerchantFrame_Update", "PanelTemplates_GetSelectedTab", "NUM_BAG_SLOTS", "GetContainerItemInfo", "GetContainerNumSlots",
   },
 }

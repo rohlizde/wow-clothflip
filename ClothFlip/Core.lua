@@ -12,6 +12,7 @@ local DEFAULTS = {
   refreshMs = 2000,        -- milliseconds between searches while watching
   holdMs = 4000,           -- milliseconds a ready price is kept before checking again
   craftTimer = true,       -- show the crafting time left beside the profession window
+  mailSummary = true,      -- show what the whole mailbox holds beside the Inbox
 }
 
 -- The version is written once, in ClothFlip.toc.
@@ -196,6 +197,8 @@ local function cmd(input)
     if rest:lower() == "now" then ns.SellNow(false) else ns.OpenSellSettings() end
   elseif word == "craft" or word == "crafting" then
     ns.CraftCommand(rest)
+  elseif word == "mail" or word == "mailbox" then
+    ns.MailCommand(rest)
   elseif word == "changes" or word == "new" then
     ns.ShowChanges()
   elseif word == "record" then
@@ -213,6 +216,7 @@ local function cmd(input)
     ns.Print("/cf reagents: the reagent list and suggested prices · /cf profit 20")
     ns.Print("/cf sell: the sell list for vendors · /cf sell now: sell it at an open vendor")
     ns.Print("/cf craft: the crafting time left beside the profession window · /cf craft on|off")
+    ns.Print("/cf mail: what the whole mailbox holds, beside the Inbox · /cf mail on|off · /cf mail reset")
     ns.Print("/cf changes: what changed in each version")
     ns.Print("/cf record: keep every auction house step, to send me when something goes wrong · /cf record clear")
   end
@@ -245,6 +249,7 @@ events:SetScript("OnEvent", function(_, event, arg)
     ns.BuildSettings()
     ns.BuildSellSettings()
     ns.BuildCraftSettings()
+    ns.BuildMailSettings()
     SLASH_CLOTHFLIP1, SLASH_CLOTHFLIP2 = "/clothflip", "/cf"
     SlashCmdList.CLOTHFLIP = cmd
     BINDING_HEADER_CLOTHFLIP = "ClothFlip"

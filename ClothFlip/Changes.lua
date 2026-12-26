@@ -3,6 +3,11 @@
 local _, ns = ...
 
 ns.CHANGES = {
+  { version = "2.5.0", lines = {
+    "Mailbox summary: a panel beside the Inbox adds up every message, with all the gold and each item's icon, "
+      .. "pieces and name. Hover an item for its tooltip; drag the panel by its title to move it.",
+    "Switch it off or on in Esc > Options > AddOns > ClothFlip > Mailbox, or /cf mail off and /cf mail on.",
+  } },
   { version = "2.4.0", lines = {
     "Crafting time left: after Create All, a panel at the bottom right of the profession window shows the crafts "
       .. "left, the time left and when it should be done. It learns each recipe's real pace as you craft.",

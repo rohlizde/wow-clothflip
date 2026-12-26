@@ -46,6 +46,15 @@ local function newWidget(game)
     Disable = function(self) self.enabled = false end,
     SetShown = function(self, v) self.shown = not not v end,
     SetScript = function(self, name, fn) self.scripts[name] = fn end,
+    HookScript = function(self, name, fn)
+      local before = self.scripts[name]
+      self.scripts[name] = before and function(...) before(...); fn(...) end or fn
+    end,
+    GetLeft = function(self) return rawget(self, "left") end,
+    GetRight = function(self) local l = rawget(self, "left"); return l and l + self.width end,
+    GetTop = function(self) return rawget(self, "top") end,
+    GetWidth = function(self) return self.width end,
+    SetHeight = function(self, height) self.height = height end,
     GetScript = function(self, name) return self.scripts[name] end,
     RegisterEvent = function(self, event)
       self.events[event] = true
@@ -235,6 +244,28 @@ function Game.new(options)
     end,
   }
 
+  -- The mailbox: game.mail[i] = { money, cod, items = { { id, count, name, quality } } }; game.mailTotal when the
+  -- server holds more messages than it lists.
+  game.mail = {}
+  env.MailFrame, env.InboxFrame, env.OpenMailFrame = newWidget(game), newWidget(game), newWidget(game)
+  env.UIParent.width = 1600
+  env.MailFrame.left, env.MailFrame.top, env.MailFrame.width = 16, 900, 338
+  env.OpenMailFrame.shown = false
+  env.GetInboxNumItems = function() return #game.mail, game.mailTotal or #game.mail end
+  env.GetInboxHeaderInfo = function(i)
+    local m = game.mail[i]
+    local items = m.items and #m.items or 0
+    return nil, "stationery", "sender", "subject", m.money or 0, m.cod or 0, 30, items > 0 and items or nil
+  end
+  env.GetInboxItem = function(i, slot)
+    local item = (game.mail[i].items or {})[slot]
+    if item then return item.name or game.names[item[1]], item[1], "icon:" .. item[1], item[2], item.quality or 1 end
+  end
+  env.GetInboxItemLink = function(i, slot)
+    local item = (game.mail[i].items or {})[slot]
+    return item and "item:" .. item[1]
+  end
+
   local function call(name)
     return function(...)
       table.insert(game.calls, { name = name, at = game.now, args = { ... } })
@@ -356,6 +387,13 @@ end
 function Game:closeVendor()
   self.env.MerchantFrame.shown = false
   self:fire("MERCHANT_CLOSED")
+end
+
+function Game:openMailbox(mail)
+  self.mail = mail
+  self:fire("MAIL_SHOW")
+  self:fire("MAIL_INBOX_UPDATE")
+  self:advance(0.2)
 end
 
 function Game:openProfession()

@@ -101,11 +101,25 @@ interrupted, and for a single craft.
 
 Switch it off or on in Esc > Options > AddOns > ClothFlip > Crafting, or with `/cf craft off` and `/cf craft on`.
 
+## What the mailbox holds
+
+At a mailbox, a panel beside the Inbox adds up every message: how many there are, all the gold in them, and each kind
+of item with its icon, pieces and name (for example 220 x Silk Cloth), the most pieces first. It follows along as
+you take mail. Hover an item for its tooltip and how many messages it is in; with more than 12 lines, scroll.
+
+- Cash on delivery items are not yours until you pay, so they are not counted; the last line names them.
+- The game lists only part of a very full mailbox at a time; the panel says how many messages are still to come.
+- It sits right of the mailbox, or of the letter you have open. Drag it by its title to move it; `/cf mail reset` puts it back.
+- It only reads the mailbox: it never opens or takes anything.
+
+Switch it off or on in Esc > Options > AddOns > ClothFlip > Mailbox, or with `/cf mail off` and `/cf mail on`.
+
 ## Changes
 
 After an update, the first login shows what is new since the version you last saw, once. `/cf changes` shows
 every version's notes again.
 
+- **2.5.0** What the whole mailbox holds, beside the Inbox, with its own on/off setting.
 - **2.4.0** Crafting time left beside the profession window, with its own on/off setting.
 - **2.3.9** The gold coin is gone.
 - **2.3.8** Greyed like the pouch when empty, not faded.
