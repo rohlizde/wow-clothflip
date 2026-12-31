@@ -13,7 +13,8 @@ local function play(db)
 end
 
 describe("One look", function()
-  local WINDOWS = { "UI", "Reagents", "Options", "SellOptions", "Crafting", "Mailbox", "Statistics", "Changes" }
+  local WINDOWS = { "UI", "Reagents", "Options", "SellOptions", "Crafting", "Mailbox", "Statistics", "Minimap",
+    "Changes" }
   local OWN = { "ColorTexture", "SetTextColor", "SetVertexColor", "SetStatusBar", "SetBackdrop", "CreateTexture",
     "CreateFontString", "SetFont", "GameFont", "Template", "|cff" }
 

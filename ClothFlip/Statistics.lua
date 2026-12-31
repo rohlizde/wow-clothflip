@@ -62,11 +62,14 @@ function ns.PickStatistics(id)
   ns.RefreshStatistics()
 end
 
-local SUMMARY = { { "Item", 4, "LEFT" }, { "Bought", 246, "RIGHT" }, { "Spent", 328, "RIGHT" },
-  { "Made", 368, "RIGHT" }, { "Time", 432, "RIGHT" }, { "Sold", 470, "RIGHT" }, { "Earned", 540, "RIGHT" },
+-- The columns share the 600 of the page: a money column has room for "999g 99s", a count for five figures, and the
+-- name of the item takes what is left. Money is rounded to fit (UI.RoundMoney); the tooltip of a row has it in full.
+local SUMMARY = { { "Item", 4, "LEFT", 170 }, { "Bought", 218, "RIGHT" }, { "Spent", 292, "RIGHT" },
+  { "Made", 334, "RIGHT" }, { "Time", 410, "RIGHT" }, { "Sold", 452, "RIGHT" }, { "Earned", 526, "RIGHT" },
   { "Profit", 598, "RIGHT" } }
-local HISTORY = { { "Time", 4, "LEFT" }, { "Event", 92, "LEFT" }, { "Item", 158, "LEFT" }, { "Pieces", 392, "RIGHT" },
-  { "Crafting time", 478, "RIGHT" }, { "Money", 545, "RIGHT" }, { "Profit", 598, "RIGHT" } }
+local HISTORY = { { "Time", 4, "LEFT", 76 }, { "Event", 82, "LEFT", 76 }, { "Item", 160, "LEFT", 176 },
+  { "Pieces", 380, "RIGHT" }, { "Crafting time", 462, "RIGHT" }, { "Money", 534, "RIGHT" },
+  { "Profit", 598, "RIGHT" } }
 local EVENT = { buy = "Bought", make = "Made", sell = "Sold", back = "Bought back", drop = "Removed" }
 
 local function askDrop(item)
@@ -76,8 +79,21 @@ local function askDrop(item)
     .. "does not change."):format(n, ns.ItemName(item):gsub("%%", "%%%%")), function() ns.DropStock(item) end)
 end
 
-local function tip(item, part)
-  local lines = { ns.ItemName(item), ("Not sold yet: %d"):format(ns.PiecesInStock(item)) }
+-- A line with the full amount, where the page shows it rounded.
+local function exact(lines, label, copper)
+  if copper and UI.Round(copper) ~= copper then table.insert(lines, label .. ": " .. UI.Money(copper)) end
+  return lines
+end
+
+-- For a box: the full amount when the box shows it rounded, or nothing.
+local function inFull(copper)
+  return UI.Round(copper) ~= copper and UI.Money(copper) or nil
+end
+
+local function tip(item, part, amounts)
+  local lines = { ns.ItemName(item) }
+  for _, amount in ipairs(amounts) do exact(lines, amount[1], amount[2]) end
+  table.insert(lines, ("Not sold yet: %d"):format(ns.PiecesInStock(item)))
   if part then
     table.insert(lines, "* A reagent was not bought with ClothFlip: its cost is unknown, the real profit is lower.")
   end
@@ -90,20 +106,25 @@ local function some(n) return n ~= 0 and tostring(n) or "" end
 local function summaryRows(stats, one)
   local rows = {}
   for _, g in ipairs(stats.groups) do
-    table.insert(rows, { item = g.item, tip = tip(g.item), onRight = function() askDrop(g.item) end,
-      cells = { ns.ItemName(g.item), some(g.bought), g.bought > 0 and UI.Money(g.spent) or "" } })
+    table.insert(rows, { item = g.item, tip = tip(g.item, false, { { "Spent", g.bought > 0 and g.spent } }),
+      onRight = function() askDrop(g.item) end,
+      cells = { ns.ItemName(g.item), some(g.bought), g.bought > 0 and UI.RoundMoney(g.spent) or "" } })
     for _, p in ipairs(g.products) do
       local traded = p.sold ~= 0 or p.earned ~= 0
-      table.insert(rows, { item = p.item, indent = true, tip = tip(p.item, p.part),
+      table.insert(rows, { item = p.item, indent = true,
+        tip = tip(p.item, p.part, { { "Earned", traded and p.earned }, { "Profit", traded and p.profit } }),
         onRight = function() askDrop(p.item) end,
         cells = { ns.ItemName(p.item) .. (p.part and " *" or ""), "", "", some(p.made),
-          p.made > 0 and ns.Duration(p.seconds) or "", some(p.sold), traded and UI.Money(p.earned) or "",
-          traded and UI.Money(p.profit) or "" } })
+          p.made > 0 and ns.Duration(p.seconds) or "", some(p.sold), traded and UI.RoundMoney(p.earned) or "",
+          traded and UI.RoundMoney(p.profit) or "" } })
     end
   end
   if not one and #rows > 0 then
-    table.insert(rows, { total = true, cells = { "All materials", "", UI.Money(stats.spent), "",
-      ns.Duration(stats.seconds), "", UI.Money(stats.earned), UI.Money(stats.profit) } })
+    local full = exact(exact(exact({}, "Spent", stats.spent), "Earned", stats.earned), "Profit", stats.profit)
+    if #full > 0 then table.insert(full, 1, "All materials") end
+    table.insert(rows, { total = true, tip = #full > 0 and full or nil, cells = { "All materials", "",
+      UI.RoundMoney(stats.spent), "", ns.Duration(stats.seconds), "", UI.RoundMoney(stats.earned),
+      UI.RoundMoney(stats.profit) } })
   end
   return rows
 end
@@ -113,10 +134,12 @@ local function historyRows(from, to, one)
   for _, h in ipairs(ns.HistoryBetween(from, to, one)) do
     local e = h.event
     local paid = e.k == "buy" or e.k == "back"
-    table.insert(rows, { item = e.i, tip = e.w and { ns.ItemName(e.i), e.w } or nil, cells = {
+    local money = e.v and (paid and -e.v or e.v)
+    local lines = exact(exact({ ns.ItemName(e.i), e.w }, "Money", money), "Profit", h.profit)
+    table.insert(rows, { item = e.i, tip = #lines > 1 and lines or nil, cells = {
       day(e.t) .. date(" %H:%M", e.t), EVENT[e.k], ns.ItemName(e.i) .. (e.part and " *" or ""), tostring(e.n),
-      e.s and ns.Duration(e.s) or "", e.v and UI.Money(paid and -e.v or e.v) or "",
-      h.profit and UI.Money(h.profit) or "",
+      e.s and ns.Duration(e.s) or "", money and UI.RoundMoney(money) or "",
+      h.profit and UI.RoundMoney(h.profit) or "",
     } })
   end
   return rows
@@ -167,12 +190,13 @@ function ns.RefreshStatistics()
   page.materials.icon:SetItem(nil)
   page.materials:SetChoices(choices, one or "all")
 
-  page.spent:Set(UI.Money(stats.spent))
-  page.earned:Set(UI.Money(stats.earned))
-  page.profit:Set(UI.Money(stats.profit))
+  local stock = ns.StockCost(one)
+  page.spent:Set(UI.RoundMoney(stats.spent), nil, inFull(stats.spent))
+  page.earned:Set(UI.RoundMoney(stats.earned), nil, inFull(stats.earned))
+  page.profit:Set(UI.RoundMoney(stats.profit), nil, inFull(stats.profit))
   page.crafting:Set(ns.Duration(stats.seconds),
     stats.made > 0 and ("%.2fs each"):format(stats.seconds / stats.made) or "")
-  page.stock:Set(UI.Money(ns.StockCost(one)))
+  page.stock:Set(UI.RoundMoney(stock), nil, inFull(stock))
 
   local summary = view.mode == "summary"
   page.chartTitle:SetShown(summary)

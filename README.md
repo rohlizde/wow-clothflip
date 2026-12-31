@@ -126,14 +126,25 @@ spent and earned, the profit and the crafting time: Esc > Options > AddOns > Clo
   is not seen. Buying an item back undoes its sale.
 - Right-click a row to take pieces out that you used, gave away or destroyed. `/cf stats reset` starts again.
 - It is saved when you log out or `/reload`, per realm, for all your characters together.
+- To keep to its column, money on the page is rounded: to whole silver from 1 gold, to whole gold from 1000 gold.
+  Hover a row or a box for the full amount. The numbers kept and added up are always exact.
 
 The rules in full: [docs/statistics](docs/statistics/README.md).
+
+## The minimap button
+
+A ClothFlip button sits on the edge of the minimap. Click it for a short menu: Statistics, the settings pages
+(reagents, selling, crafting, mailbox) and "What's new". Drag it along the edge to move it. **Hide this button** in
+the menu, or `/cf minimap`, hides it; `/cf minimap` shows it again. An addon that gathers minimap buttons into one
+bag picks it up like any other.
 
 ## Changes
 
 After an update, the first login shows what is new since the version you last saw, once. `/cf changes` shows
 every version's notes again.
 
+- **2.8.0** The Statistics columns no longer run into each other: money is rounded to fit, with the full amount in
+  the tooltip. A button on the minimap opens a menu of ClothFlip's pages; `/cf minimap` hides or shows it.
 - **2.7.0** One look for every window, with item icons ([docs/style](docs/style/README.md)); the Buy button is green
   when a press buys. The first press of Reagents opens the list.
 - **2.6.0** Statistics: what you bought, crafted and sold, the profit and the crafting time, by day, week, month and

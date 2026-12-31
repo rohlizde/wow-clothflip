@@ -126,6 +126,7 @@ local function newWidget(game)
     end,
     GetDisabledTexture = function(self) return self.disabled end,
     GetID = function() return 1 end,
+    GetParent = function(self) return rawget(self, "parent") end,
     Click = function(self) if self.scripts.OnClick then self.scripts.OnClick(self, "LeftButton") end end,
   }
   return setmetatable(w, {
@@ -154,8 +155,9 @@ function Game.new(options)
   env.CreateFont = function() return newWidget(game) end
   env.GetMoney = function() return game.money end
   env.C_Timer = { After = function(seconds, fn) table.insert(game.timers, { at = game.now + seconds, fn = fn }) end }
-  env.CreateFrame = function(_, name, _, template)
+  env.CreateFrame = function(_, name, parent, template)
     local frame = newWidget(game)
+    frame.parent = parent
     if template == "ItemButtonTemplate" then -- the game's item slot: an icon and a count of its own
       frame.icon, frame.Count, frame.template = newWidget(game), newWidget(game), template
     end
@@ -163,6 +165,14 @@ function Game.new(options)
     return frame
   end
   env.UIParent = newWidget(game)
+  -- The minimap, 140 wide with its centre at 800, 700; game.cursor is where the mouse is.
+  env.Minimap = newWidget(game)
+  env.Minimap:SetSize(140, 140)
+  env.Minimap.GetCenter = function() return 800, 700 end
+  env.Minimap.GetHeight = function() return 140 end
+  env.Minimap.GetEffectiveScale = function() return 1 end
+  game.cursor = { 0, 0 }
+  env.GetCursorPosition = function() return game.cursor[1], game.cursor[2] end
   env.DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) table.insert(game.chat, message) end }
   -- Runs fn after the named global function (or table's function), as the game does.
   env.hooksecurefunc = function(a, b, c)

@@ -126,6 +126,19 @@ function UI.Money(copper)
   return ns.Money(copper)
 end
 
+-- An amount for a place with little room: whole silver from 1 gold, whole gold from 1000 gold.
+function UI.Round(copper)
+  local size = math.abs(copper)
+  local unit = size >= 1000 * 10000 and 10000 or size >= 10000 and 100 or 1
+  size = math.floor(size / unit + 0.5) * unit
+  return copper < 0 and -size or size
+end
+
+-- Money rounded so, for a table or a box. The full amount belongs in the tooltip of the place.
+function UI.RoundMoney(copper)
+  return UI.Money(UI.Round(copper))
+end
+
 -- Money as it is typed into a price box: "1g20s", nothing for no price.
 function UI.PriceText(copper)
   if not copper then return "" end
@@ -133,10 +146,10 @@ function UI.PriceText(copper)
   return (g > 0 and g .. "g" or "") .. (s > 0 and s .. "s" or "") .. (c > 0 and c .. "c" or "")
 end
 
--- Money in few letters, for a chart: "2g 61s 20c", "-8s 80c".
+-- Money in few letters, for a chart, rounded as above: "61s 20c", "2g 61s", "1250g", "-8s 80c".
 function UI.ShortMoney(copper)
   local sign = copper < 0 and "-" or ""
-  copper = math.abs(copper)
+  copper = math.abs(UI.Round(copper))
   local parts = {}
   for _, p in ipairs({ { math.floor(copper / 10000), "g" }, { math.floor(copper / 100) % 100, "s" },
       { copper % 100, "c" } }) do
@@ -237,7 +250,7 @@ function UI.Group(parent, choices, onPick)
   return group
 end
 
--- A small box with a label, a value, and a line of detail under it.
+-- A small box with a label, a value, and a line of detail under it. tip: a line for the tooltip, or none.
 function UI.Box(parent, label, width)
   local box = CreateFrame("Frame", nil, parent)
   box:SetSize(width, 58)
@@ -251,10 +264,16 @@ function UI.Box(parent, label, width)
   box.value:SetWidth(width - 12)
   box.detail = UI.Text(box, "small", "dim")
   box.detail:SetPoint("TOPLEFT", 8, -39)
-  function box.Set(_, value, detail)
+  function box.Set(_, value, detail, tip)
     box.value:SetText(value)
     box.detail:SetText(detail or "")
+    box.tip = tip
   end
+  UI.Hover(box, function(tooltip)
+    if not box.tip then return false end
+    tooltip:SetText(label)
+    tooltip:AddLine(box.tip, 1, 1, 1)
+  end)
   return box
 end
 
@@ -368,10 +387,12 @@ function UI.Dropdown(parent, width, onPick)
   return d
 end
 
--- A table: columns = { { text, right edge or left edge x, "LEFT" | "RIGHT" } }.
+-- A table: columns = { { text, right edge or left edge x, "LEFT" | "RIGHT", room } }.
+-- room: the width a "LEFT" column has, icon included; a longer text is cut, with dots. A "RIGHT" column has the room
+-- up to the column before it; a longer text is written smaller.
 -- table:Fill(rows): each row { cells = {}, item = id of the icon, indent, total, onRight, tip }.
 -- The mouse wheel, or the two small buttons, move through rows that do not fit.
-local ROW = 22
+local ROW, GAP = 22, 6
 
 function UI.Table(parent, width)
   local t = CreateFrame("Frame", nil, parent)
@@ -394,8 +415,17 @@ function UI.Table(parent, width)
     end
     text:ClearAllPoints()
     text:SetJustifyH(c[3])
+    text:SetWidth(c[3] == "LEFT" and c[4] or 0) -- 0: as wide as the text
     if c[3] == "LEFT" then text:SetPoint("LEFT", c[2], 0) else text:SetPoint("RIGHT", owner.frame, "LEFT", c[2], 0) end
     return text
+  end
+
+  -- The room of a "RIGHT" column, or nil when the column before it has no end.
+  local function room(i)
+    local c, before = t.columns[i], t.columns[i - 1]
+    if c[3] ~= "RIGHT" or not before then return nil end
+    local edge = before[3] == "RIGHT" and before[2] or before[4] and before[2] + before[4]
+    return edge and c[2] - edge - GAP
   end
 
   local head = CreateFrame("Frame", nil, t)
@@ -448,11 +478,17 @@ function UI.Table(parent, width)
         if t.columns[c] then
           local text = cell(l, c, "normal")
           if c == t.iconColumn then
-            text:SetPoint("LEFT", t.columns[c][2] + (row.item and 24 or 0) + (row.indent and 14 or 0), 0)
+            local taken = (row.item and 24 or 0) + (row.indent and 14 or 0)
+            text:SetPoint("LEFT", t.columns[c][2] + taken, 0)
+            if t.columns[c][4] then text:SetWidth(t.columns[c][4] - taken) end
           end
+          text:SetFontObject(font("normal"))
+          text:SetText(row.cells[c] or "")
+          local most = room(c)
+          if most and text:GetStringWidth() > most then text:SetFontObject(font("small")) end
+          text:SetJustifyH(t.columns[c][3]) -- a font brings its own side and colour: set ours after it
           local color = UI.COLOR[row.total and "gold" or row.indent and c == t.iconColumn and "dim" or "text"]
           text:SetTextColor(color[1], color[2], color[3])
-          text:SetText(row.cells[c] or "")
         else
           l[c]:SetText("")
         end
@@ -595,6 +631,134 @@ function UI.Panel(name, parent, width, height)
     UI.Border(p, edge)
   end
   return p
+end
+
+-- A short list to pick from, beside the frame that opens it: choices = { { text, run, colour or nil } }.
+-- menu:Toggle(frame) opens it under that frame, or closes it. A pick, a click elsewhere or Escape closes it too.
+function UI.Menu(name, title, choices)
+  local menu = UI.Panel(name, UIParent, 150, 37 + #choices * LIST_ROW)
+  menu:SetFrameStrata("FULLSCREEN_DIALOG")
+  menu:SetClampedToScreen(true)
+  menu:EnableMouse(true)
+  menu:Hide()
+  local head = UI.Text(menu, "normal", "gold")
+  head:SetPoint("TOPLEFT", 12, -9)
+  head:SetText(title)
+  local rule = menu:CreateTexture(nil, "ARTWORK")
+  rule:SetPoint("TOPLEFT", 6, -28)
+  rule:SetPoint("TOPRIGHT", -6, -28)
+  rule:SetHeight(1)
+  paint(rule, UI.COLOR.line)
+  menu.rows = {}
+  local width = head:GetStringWidth()
+  for i, choice in ipairs(choices) do
+    local row = CreateFrame("Button", nil, menu)
+    row:SetPoint("TOPLEFT", 5, -31 - (i - 1) * LIST_ROW)
+    ground(row, UI.COLOR.hover, "HIGHLIGHT")
+    row.text = UI.Text(row, "normal", choice[3])
+    row.text:SetPoint("LEFT", 7, 0)
+    row.text:SetText(choice[1])
+    row:SetScript("OnClick", function()
+      menu:Hide()
+      choice[2]()
+    end)
+    width = math.max(width, row.text:GetStringWidth())
+    menu.rows[i] = row
+  end
+  width = math.max(150, math.ceil(width) + 28)
+  menu:SetWidth(width)
+  for _, row in ipairs(menu.rows) do row:SetSize(width - 10, LIST_ROW) end
+
+  function menu.Toggle(_, anchor)
+    if menu:IsShown() then return menu:Hide() end
+    menu.anchor = anchor
+    menu:ClearAllPoints()
+    menu:SetPoint("TOPRIGHT", anchor, "BOTTOMLEFT", 6, 6)
+    menu:Show()
+  end
+  -- A click elsewhere closes it. (A click on the frame that opened it is left to that frame: it closes it too.)
+  if pcall(menu.RegisterEvent, menu, "GLOBAL_MOUSE_DOWN") then
+    menu:SetScript("OnEvent", function()
+      if menu:IsShown() and not menu:IsMouseOver() and not (menu.anchor and menu.anchor:IsMouseOver()) then
+        menu:Hide()
+      end
+    end)
+  end
+  if UISpecialFrames then table.insert(UISpecialFrames, name) end -- Esc closes it
+  return menu
+end
+
+-- A round button on the edge of the minimap, drawn as the buttons of other addons are (LibDBIcon's measures), and
+-- named so that an addon that gathers minimap buttons finds it. how.angle: where on the edge, in degrees;
+-- how.click(button); how.moved(angle) after a drag along the edge; how.tip: the lines of the tooltip.
+function UI.MinimapButton(name, picture, how)
+  local b = CreateFrame("Button", name, Minimap)
+  b:SetSize(31, 31)
+  b:SetFrameStrata("MEDIUM")
+  b:SetFrameLevel(8)
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b:RegisterForDrag("LeftButton")
+  b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+  local retail = WOW_PROJECT_ID ~= nil and WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
+  local back = b:CreateTexture(nil, "BACKGROUND")
+  back:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetTexture(picture)
+  local ring = b:CreateTexture(nil, "OVERLAY")
+  ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+  ring:SetPoint("TOPLEFT")
+  if retail then
+    ring:SetSize(50, 50)
+    back:SetSize(24, 24)
+    back:SetPoint("CENTER", 0, 1)
+    b.icon:SetSize(18, 18)
+    b.icon:SetPoint("CENTER", 0, 1)
+  else
+    ring:SetSize(53, 53)
+    back:SetSize(20, 20)
+    back:SetPoint("TOPLEFT", 7, -5)
+    b.icon:SetSize(17, 17)
+    b.icon:SetPoint("TOPLEFT", 7, -6)
+  end
+
+  -- On the edge of a round map; along the sides of a square one.
+  local function place(angle)
+    local x, y = math.cos(math.rad(angle)), math.sin(math.rad(angle))
+    local w, h = Minimap:GetWidth() / 2 + 5, Minimap:GetHeight() / 2 + 5
+    if GetMinimapShape and GetMinimapShape() ~= "ROUND" then
+      local far = math.sqrt(2) - 10 / math.max(w, h)
+      x, y = math.max(-1, math.min(x * far, 1)), math.max(-1, math.min(y * far, 1))
+    end
+    b.angle = angle
+    b:ClearAllPoints()
+    b:SetPoint("CENTER", Minimap, "CENTER", x * w, y * h)
+  end
+  local function follow()
+    local mx, my = Minimap:GetCenter()
+    local px, py = GetCursorPosition()
+    local scale = Minimap:GetEffectiveScale()
+    place(math.deg(math.atan2(py / scale - my, px / scale - mx)) % 360)
+  end
+  b:SetScript("OnDragStart", function()
+    if b:GetParent() ~= Minimap then return end -- another addon has gathered the button and places it
+    b:SetScript("OnUpdate", follow)
+  end)
+  b:SetScript("OnDragStop", function()
+    if not b:GetScript("OnUpdate") then return end
+    b:SetScript("OnUpdate", nil)
+    how.moved(b.angle)
+  end)
+  b:SetScript("OnClick", function(self) how.click(self) end)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    for i, line in ipairs(how.tip) do
+      if i == 1 then GameTooltip:AddLine(line) else GameTooltip:AddLine(line, 1, 1, 1) end
+    end
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  place(how.angle)
+  return b
 end
 
 -- A window with a title bar. how.moved(window): it can be dragged, and this runs after; how.close: an x in the bar.

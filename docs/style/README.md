@@ -27,6 +27,8 @@ window must not set its own colour, font or border. To change the look of the fu
 | Text box | A price, a number or an item. It saves while you type, and Escape cancels the change | Built in 2.7.0 |
 | Check box | An option that is on or off | Built in 2.7.0 |
 | Progress bar | The crafting progress | Built in 2.7.0 |
+| Menu | A short list of pages to open, beside what was clicked | Built in 2.8.0 |
+| Minimap button | The round button on the edge of the minimap. It opens the menu | Built in 2.8.0 |
 
 **Colours have one meaning.** Gold is a title or an action. White is a value. Grey is a label. Green means "buy now" or a
 good price. Red text is a loss or an error.

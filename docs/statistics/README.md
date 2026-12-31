@@ -103,7 +103,9 @@ The newest event is at the top.
    measures the time from the start of the first cast to the end of the last craft. This time
    includes the short pauses between crafts.
 9. **Rounding.** ClothFlip keeps exact times and rounds only the value on the page. Half a second rounds up.
-   Money is always in full copper.
+   Money is kept and added in full copper. From 2.8.0 the page shows an amount of 1 gold or more in whole silver,
+   and an amount of 1000 gold or more in whole gold, so that it fits its column. The tooltip of the row or the box
+   has the full amount.
 10. **Periods.** A day starts at 00:00 on the clock of your computer. A week starts on Monday. A month is a calendar
     month.
 11. **Characters and realms.** All your characters on one realm share the same statistics. The page shows the realm of

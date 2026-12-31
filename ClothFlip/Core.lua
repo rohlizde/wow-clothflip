@@ -13,6 +13,8 @@ local DEFAULTS = {
   holdMs = 4000,           -- milliseconds a ready price is kept before checking again
   craftTimer = true,       -- show the crafting time left beside the profession window
   mailSummary = true,      -- show what the whole mailbox holds beside the Inbox
+  minimap = true,          -- show the button on the minimap
+  minimapAngle = 205,      -- where on the minimap's edge, in degrees from its right side, counter-clockwise
 }
 
 -- The version is written once, in ClothFlip.toc.
@@ -201,6 +203,8 @@ local function cmd(input)
     ns.MailCommand(rest)
   elseif word == "stats" or word == "statistics" then
     if rest:lower() == "reset" then ns.AskClearHistory() else ns.OpenStatistics() end
+  elseif word == "minimap" then
+    ns.MinimapCommand(rest)
   elseif word == "changes" or word == "new" then
     ns.ShowChanges()
   elseif word == "record" then
@@ -220,6 +224,7 @@ local function cmd(input)
     ns.Print("/cf craft: the crafting time left beside the profession window · /cf craft on|off")
     ns.Print("/cf mail: what the whole mailbox holds, beside the Inbox · /cf mail on|off · /cf mail reset")
     ns.Print("/cf stats: what you bought, crafted and sold, and the profit · /cf stats reset")
+    ns.Print("/cf minimap: hide the button on the minimap, or show it again")
     ns.Print("/cf changes: what changed in each version")
     ns.Print("/cf record: keep every auction house step, to send me when something goes wrong · /cf record clear")
   end
@@ -254,6 +259,7 @@ events:SetScript("OnEvent", function(_, event, arg)
     ns.BuildCraftSettings()
     ns.BuildMailSettings()
     ns.BuildStatistics()
+    ns.BuildMinimapButton()
     SLASH_CLOTHFLIP1, SLASH_CLOTHFLIP2 = "/clothflip", "/cf"
     SlashCmdList.CLOTHFLIP = cmd
     BINDING_HEADER_CLOTHFLIP = "ClothFlip"

@@ -4,6 +4,13 @@ local _, ns = ...
 local UI = ns.UI
 
 ns.CHANGES = {
+  { version = "2.8.0", lines = {
+    "Statistics: the columns no longer run into each other. Money is rounded to fit, to whole silver from 1 gold "
+      .. "and to whole gold from 1000 gold; hover a row or a box for the full amount. A long item name is cut short.",
+    "A ClothFlip button on the minimap: click it for a menu with Statistics, the settings pages and this window. "
+      .. "Drag it along the edge of the minimap to move it.",
+    "/cf minimap hides the button, or shows it again.",
+  } },
   { version = "2.7.0", lines = {
     "One look for every ClothFlip window: the auction house panel, the reagent list, the settings pages, the crafting "
       .. "time, the mailbox and this window now match the Statistics page, with the icon of each item.",
